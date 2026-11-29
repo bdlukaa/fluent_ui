@@ -1,0 +1,754 @@
+{
+  "@@locale": "am",
+  "backButtonTooltip": "ተመለስ",
+  "@backButtonTooltip": {
+    "description": "The tooltip for navigation back buttons."
+  },
+  "closeButtonLabel": "ዝጋ",
+  "@closeButtonLabel": {
+    "description": "Label for \"close\" buttons and menu items."
+  },
+  "searchLabel": "ፈልግ",
+  "@searchLabel": {
+    "description": "Label for \"search\" text fields."
+  },
+  "closeNavigationTooltip": "ኣሳሹን ዝጋ",
+  "@closeNavigationTooltip": {
+    "description": "The tooltip for the toggle navigation button."
+  },
+  "openNavigationTooltip": "ኣሳሹን ክፈት",
+  "@openNavigationTooltip": {
+    "description": "The tooltip for the toggle navigation button."
+  },
+  "clickToSearch": "ለመፈለግ አንኩት",
+  "@clickToSearch": {
+    "description": "The tooltip for the \"Click to Search\" button."
+  },
+  "modalBarrierDismissLabel": "ዘግተክ ውጣ",
+  "@modalBarrierDismissLabel": {
+    "description": "Label read out by accessibility tools (TalkBack or VoiceOver) for a modal barrier to indicate that a tap dismisses the barrier. A modal barrier can for example be found behind an alert or popup to block user interaction with elements behind it."
+  },
+  "minimizeWindowTooltip": "ቀንስ",
+  "@minimizeWindowTooltip": {
+    "description": "The tooltip used by the \"Minimize\" button on desktop windows."
+  },
+  "restoreWindowTooltip": "ወደነበረው መልስ",
+  "@restoreWindowTooltip": {
+    "description": "The tooltip used by the \"Restore\" button on desktop windows."
+  },
+  "closeWindowTooltip": "ዝጋ",
+  "@closeWindowTooltip": {
+    "description": "The tooltip used by the \"Close\" button on desktop windows."
+  },
+  "dialogLabel": "ዲያሎግ",
+  "@dialogLabel": {
+    "description": "The dialog label."
+  },
+  "cutActionLabel": "ቁረጥ",
+  "@cutActionLabel": {
+    "description": "The label for the cut action on the text selection controls."
+  },
+  "copyActionLabel": "ቅዳ",
+  "@copyActionLabel": {
+    "description": "The label for the copy action on the text selection controls."
+  },
+  "pasteActionLabel": "ለጥፍ",
+  "@pasteActionLabel": {
+    "description": "The label for the paste button on the text selection controls."
+  },
+  "selectAllActionLabel": "ሁሉንም ይምረጡ",
+  "@selectAllActionLabel": {
+    "description": "The label for the select all button on the text selection controls."
+  },
+  "undoActionLabel": "ቀልብስ",
+  "@undoActionLabel": {
+    "description": "The label for the undo button on the text selection controls."
+  },
+  "newTabLabel": "አዲስ ታብ ኣክል",
+  "@newTabLabel": {
+    "description": "The label used by [TabView]'s new button."
+  },
+  "closeTabLabelSuffix": "ታቡን ዝጋ",
+  "@closeTabLabelSuffix": {
+    "description": "The label used by [TabView]'s close button."
+  },
+  "scrollTabBackwardLabel": "የታብ ዝርዝሩን ወደ ኋላ ስክሮል",
+  "@scrollTabBackwardLabel": {
+    "description": "The label used by [TabView]'s scroll backward button."
+  },
+  "scrollTabForwardLabel": "የታብ ዝርዝሩን ወደ ፊት ስክሮል",
+  "@scrollTabForwardLabel": {
+    "description": "The label used by [TabView]'s scroll forward button."
+  },
+  "noResultsFoundLabel": "ውጤት ኣልተገኘም",
+  "@noResultsFoundLabel": {
+    "description": "The label used by [AutoSuggestBox] when the results can't be found."
+  },
+  "copyActionTooltip": "የተመረጠውን ይዘት ወደ ክሊፕቦርዱ ይቅዱ",
+  "@copyActionTooltip": {
+    "description": "The tooltip for the copy action on the text selection controls."
+  },
+  "cutActionTooltip": "የተመረጠውን ይዘት አስወግደው ወደ ክሊፕቦርዱ ያስቀምጡት",
+  "@cutActionTooltip": {
+    "description": "The tooltip for the cut action on the text selection controls."
+  },
+  "pasteActionTooltip": "ከክሊፕቦርዱ ላይ ያለውን ይዘት አሁን ባለበት ቦታ ኣስገባልኝ",
+  "@pasteActionTooltip": {
+    "description": "The tooltip for the paste action on the text selection controls."
+  },
+  "selectAllActionTooltip": "ሁሉንም ይዘት ይምረጡ",
+  "@selectAllActionTooltip": {
+    "description": "The tooltip for the select all action on the text selection controls."
+  },
+  "undoActionTooltip": "የመጨረሻውን ድርጊት ቀልብስ",
+  "@undoActionTooltip": {
+    "description": "The tooltip for the undo action on the text selection controls."
+  },
+  "hour": "ሰኣት",
+  "@hour": {
+    "description": "The text used by [TimePicker] for the hour field."
+  },
+  "minute": "ደቂቃ",
+  "@minute": {
+    "description": "The text used by [TimePicker] for the minute field."
+  },
+  "am": "ኤም",
+  "@am": {
+    "description": "The text used by [TimePicker] for the AM field."
+  },
+  "pm": "ፒም",
+  "@pm": {
+    "description": "The text used by [TimePicker] for the PM field."
+  },
+  "month": "ወር",
+  "@month": {
+    "description": "The text used by [DatePicker] for the month field"
+  },
+  "day": "ቀን",
+  "@day": {
+    "description": "The text used by [DatePicker] for the day field"
+  },
+  "year": "ኣመት",
+  "@year": {
+    "description": "The text used by [DatePicker] for the year field"
+  },
+  "pickADate": "ቀን ይምረጡ",
+  "@pickADate": {
+    "description": "The text used by [CalendarDatePicker] to prompt the user to pick a date."
+  },
+  "seeMore": "ተጨማሪ ይመልከቱ",
+  "@seeMore": {
+    "description": "The text used by [CommandBar] to show more items."
+  },
+  "seeLess": "ያነሰ ይመልከቱ",
+  "@seeLess": {
+    "description": "The text used by [CommandBar] to show less items."
+  },
+  "redLabel": "ቀይ",
+  "@redLabel": {
+    "description": "Label for red color component in color picker"
+  },
+  "greenLabel": "አረንጓዴ",
+  "@greenLabel": {
+    "description": "Label for green color component in color picker"
+  },
+  "blueLabel": "ሰማያዊ",
+  "@blueLabel": {
+    "description": "Label for blue color component in color picker"
+  },
+  "opacityLabel": "ኦፓሲትይ",
+  "@opacityLabel": {
+    "description": "Label for opacity component in color picker"
+  },
+  "hueLabel": "ቀለም",
+  "@hueLabel": {
+    "description": "Label for hue component in color picker"
+  },
+  "saturationLabel": "ሙሌት",
+  "@saturationLabel": {
+    "description": "Label for saturation component in color picker"
+  },
+  "valueLabel": "ዋጋ",
+  "@valueLabel": {
+    "description": "Label for value component in color picker"
+  },
+  "moreText": "ተጨማሪ",
+  "@moreText": {
+    "description": "Text for expanding color picker options"
+  },
+  "lessText": "ያነሰ",
+  "@lessText": {
+    "description": "Text for collapsing color picker options"
+  },
+  "valueSliderTooltip": "ዋጋ {value} ({colorName})",
+  "@valueSliderTooltip": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      },
+      "colorName": {
+        "type": "String"
+      }
+    }
+  },
+  "alphaSliderTooltip": "{value}% ኦፓሲትይ",
+  "@alphaSliderTooltip": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "colorBlack": "ጥቁር",
+  "@colorBlack": {
+    "description": "The name of the color, Black."
+  },
+  "colorNavy": "ጥቁር ሰማያዊ",
+  "@colorNavy": {
+    "description": "The name of the color, Navy."
+  },
+  "colorDarkBlue": "ጥቁር ሰማያዊ",
+  "@colorDarkBlue": {
+    "description": "The name of the color, Dark Blue."
+  },
+  "colorMediumBlue": "ሰማያዊ",
+  "@colorMediumBlue": {
+    "description": "The name of the color, Medium Blue."
+  },
+  "colorBlue": "ሰማያዊ",
+  "@colorBlue": {
+    "description": "The name of the color, Blue."
+  },
+  "colorDarkGreen": "ጥቁር አረንጓዴ",
+  "@colorDarkGreen": {
+    "description": "The name of the color, Dark Green."
+  },
+  "colorGreen": "ጥቁር አረንጓዴ",
+  "@colorGreen": {
+    "description": "The name of the color, Green."
+  },
+  "colorTeal": "ጥቁር አረንጓዴ-ሰማያዊ",
+  "@colorTeal": {
+    "description": "The name of the color, Teal."
+  },
+  "colorDarkCyan": "ጥቁር አረንጓዴ-ሰማያዊ",
+  "@colorDarkCyan": {
+    "description": "The name of the color, Dark Cyan."
+  },
+  "colorDeepSkyBlue": "ቱርኩዋዝ",
+  "@colorDeepSkyBlue": {
+    "description": "The name of the color, Deep Sky Blue."
+  },
+  "colorDarkTurquoise": "አኳ",
+  "@colorDarkTurquoise": {
+    "description": "The name of the color, Dark Turquoise."
+  },
+  "colorMediumSpringGreen": "አረንጓዴ",
+  "@colorMediumSpringGreen": {
+    "description": "The name of the color, Medium Spring Green."
+  },
+  "colorLime": "አረንጓዴ",
+  "@colorLime": {
+    "description": "The name of the color, Lime."
+  },
+  "colorSpringGreen": "አረንጓዴ",
+  "@colorSpringGreen": {
+    "description": "The name of the color, Spring Green."
+  },
+  "colorCyan": "አኳ",
+  "@colorCyan": {
+    "description": "The name of the color, Cyan."
+  },
+  "colorMidnightBlue": "ጥቁር ሰማያዊ",
+  "@colorMidnightBlue": {
+    "description": "The name of the color, Midnight Blue."
+  },
+  "colorDodgerBlue": "ሰማያዊ",
+  "@colorDodgerBlue": {
+    "description": "The name of the color, Dodger Blue."
+  },
+  "colorLightSeaGreen": "አረንጓዴ-ሰማያዊ",
+  "@colorLightSeaGreen": {
+    "description": "The name of the color, Light Sea Green."
+  },
+  "colorForestGreen": "ጥቁር አረንጓዴ",
+  "@colorForestGreen": {
+    "description": "The name of the color, Forest Green."
+  },
+  "colorSeaGreen": "ጥቁር አረንጓዴ",
+  "@colorSeaGreen": {
+    "description": "The name of the color, Sea Green."
+  },
+  "colorDarkSlateGray": "ጥቁር አረንጓዴ-ሰማያዊ",
+  "@colorDarkSlateGray": {
+    "description": "The name of the color, Dark Slate Gray."
+  },
+  "colorLimeGreen": "አረንጓዴ",
+  "@colorLimeGreen": {
+    "description": "The name of the color, Lime Green."
+  },
+  "colorMediumSeaGreen": "አረንጓዴ",
+  "@colorMediumSeaGreen": {
+    "description": "The name of the color, Medium Sea Green."
+  },
+  "colorTurquoise": "አረንጓዴ-ሰማያዊ",
+  "@colorTurquoise": {
+    "description": "The name of the color, Turquoise."
+  },
+  "colorRoyalBlue": "ሰማያዊ",
+  "@colorRoyalBlue": {
+    "description": "The name of the color, Royal Blue."
+  },
+  "colorSteelBlue": "ሰማያዊ-ግራጫ",
+  "@colorSteelBlue": {
+    "description": "The name of the color, Steel Blue."
+  },
+  "colorDarkSlateBlue": "ሐምራዊ",
+  "@colorDarkSlateBlue": {
+    "description": "The name of the color, Dark Slate Blue."
+  },
+  "colorMediumTurquoise": "አረንጓዴ-ሰማያዊ",
+  "@colorMediumTurquoise": {
+    "description": "The name of the color, Medium Turquoise."
+  },
+  "colorIndigo": "ጥቁር ሐምራዊ",
+  "@colorIndigo": {
+    "description": "The name of the color, Indigo."
+  },
+  "colorDarkOliveGreen": "ጥቁር አረንጓዴ",
+  "@colorDarkOliveGreen": {
+    "description": "The name of the color, Dark Olive Green."
+  },
+  "colorCadetBlue": "አረንጓዴ-ሰማያዊ",
+  "@colorCadetBlue": {
+    "description": "The name of the color, Cadet Blue."
+  },
+  "colorCornflowerBlue": "ሰማያዊ",
+  "@colorCornflowerBlue": {
+    "description": "The name of the color, Cornflower Blue."
+  },
+  "colorMediumAquamarine": "አረንጓዴ",
+  "@colorMediumAquamarine": {
+    "description": "The name of the color, Medium Aquamarine."
+  },
+  "colorDimGray": "ግራጫ",
+  "@colorDimGray": {
+    "description": "The name of the color, Dim Gray."
+  },
+  "colorSlateBlue": "ኢንዲጎ",
+  "@colorSlateBlue": {
+    "description": "The name of the color, Slate Blue."
+  },
+  "colorOliveDrab": "ጥቁር አረንጓዴ",
+  "@colorOliveDrab": {
+    "description": "The name of the color, Olive Drab."
+  },
+  "colorSlateGray": "ሰማያዊ ግራጫ",
+  "@colorSlateGray": {
+    "description": "The name of the color, Slate Gray."
+  },
+  "colorLightSlateGray": "ሰማያዊ ግራጫ",
+  "@colorLightSlateGray": {
+    "description": "The name of the color, Light Slate Gray."
+  },
+  "colorMediumSlateBlue": "ቀላል ሰማያዊ",
+  "@colorMediumSlateBlue": {
+    "description": "The name of the color, Medium Slate Blue."
+  },
+  "colorLawnGreen": "አረንጓዴ",
+  "@colorLawnGreen": {
+    "description": "The name of the color, Lawn Green."
+  },
+  "colorChartreuse": "አረንጓዴ",
+  "@colorChartreuse": {
+    "description": "The name of the color, Chartreuse."
+  },
+  "colorAquamarine": "ቀላል አረንጓዴ",
+  "@colorAquamarine": {
+    "description": "The name of the color, Aquamarine."
+  },
+  "colorMaroon": "ጥቁር ቀይ",
+  "@colorMaroon": {
+    "description": "The name of the color, Maroon."
+  },
+  "colorPurple": "ጥቁር ሐምራዊ",
+  "@colorPurple": {
+    "description": "The name of the color, Purple."
+  },
+  "colorOlive": "ጥቁር ቢጫ",
+  "@colorOlive": {
+    "description": "The name of the color, Olive."
+  },
+  "colorGray": "ግራጫ",
+  "@colorGray": {
+    "description": "The name of the color, Gray."
+  },
+  "colorSkyBlue": "ቀላል ቱርኩዋዝ",
+  "@colorSkyBlue": {
+    "description": "The name of the color, Sky Blue."
+  },
+  "colorLightSkyBlue": "ቀላል ሰማያዊ",
+  "@colorLightSkyBlue": {
+    "description": "The name of the color, Light Sky Blue."
+  },
+  "colorBlueViolet": "ሐምራዊ",
+  "@colorBlueViolet": {
+    "description": "The name of the color, Blue Violet."
+  },
+  "colorDarkRed": "ጥቁር ቀይ",
+  "@colorDarkRed": {
+    "description": "The name of the color, Dark Red."
+  },
+  "colorDarkMagenta": "ጥቁር ሐምራዊ",
+  "@colorDarkMagenta": {
+    "description": "The name of the color, Dark Magenta."
+  },
+  "colorSaddleBrown": "ቡናማ",
+  "@colorSaddleBrown": {
+    "description": "The name of the color, Saddle Brown."
+  },
+  "colorDarkSeaGreen": "አረንጓዴ",
+  "@colorDarkSeaGreen": {
+    "description": "The name of the color, Dark Sea Green."
+  },
+  "colorLightGreen": "ቀላል አረንጓዴ",
+  "@colorLightGreen": {
+    "description": "The name of the color, Light Green."
+  },
+  "colorMediumPurple": "ላቬንደር",
+  "@colorMediumPurple": {
+    "description": "The name of the color, Medium Purple."
+  },
+  "colorDarkViolet": "ሐምራዊ",
+  "@colorDarkViolet": {
+    "description": "The name of the color, Dark Violet."
+  },
+  "colorPaleGreen": "ቀላል አረንጓዴ",
+  "@colorPaleGreen": {
+    "description": "The name of the color, Pale Green."
+  },
+  "colorDarkOrchid": "ሐምራዊ",
+  "@colorDarkOrchid": {
+    "description": "The name of the color, Dark Orchid."
+  },
+  "colorYellowGreen": "አረንጓዴ",
+  "@colorYellowGreen": {
+    "description": "The name of the color, Yellow Green."
+  },
+  "colorSienna": "ቀላል ቡናማ",
+  "@colorSienna": {
+    "description": "The name of the color, Sienna."
+  },
+  "colorBrown": "ቀይ",
+  "@colorBrown": {
+    "description": "The name of the color, Brown."
+  },
+  "colorDarkGray": "ግራጫ",
+  "@colorDarkGray": {
+    "description": "The name of the color, Dark Gray."
+  },
+  "colorLightBlue": "ሰማይ ሰማያዊ",
+  "@colorLightBlue": {
+    "description": "The name of the color, Light Blue."
+  },
+  "colorGreenYellow": "አረንጓዴ",
+  "@colorGreenYellow": {
+    "description": "The name of the color, Green Yellow."
+  },
+  "colorPaleTurquoise": "አኳ",
+  "@colorPaleTurquoise": {
+    "description": "The name of the color, Pale Turquoise."
+  },
+  "colorLightSteelBlue": "በረዶ ሰማያዊ",
+  "@colorLightSteelBlue": {
+    "description": "The name of the color, Light Steel Blue."
+  },
+  "colorPowderBlue": "ሰማይ ሰማያዊ",
+  "@colorPowderBlue": {
+    "description": "The name of the color, Powder Blue."
+  },
+  "colorFirebrick": "ቀይ",
+  "@colorFirebrick": {
+    "description": "The name of the color, Firebrick."
+  },
+  "colorDarkGoldenrod": "ጥቁር ቢጫ",
+  "@colorDarkGoldenrod": {
+    "description": "The name of the color, Dark Goldenrod."
+  },
+  "colorMediumOrchid": "ሐምራዊ",
+  "@colorMediumOrchid": {
+    "description": "The name of the color, Medium Orchid."
+  },
+  "colorRosyBrown": "ኮራል",
+  "@colorRosyBrown": {
+    "description": "The name of the color, Rosy Brown."
+  },
+  "colorDarkKhaki": "ቀላል ቡናማ",
+  "@colorDarkKhaki": {
+    "description": "The name of the color, Dark Khaki."
+  },
+  "colorSilver": "ቀላል ግራጫ",
+  "@colorSilver": {
+    "description": "The name of the color, Silver."
+  },
+  "colorMediumVioletRed": "ሮዝ",
+  "@colorMediumVioletRed": {
+    "description": "The name of the color, Medium Violet Red."
+  },
+  "colorIndianRed": "ቀይ",
+  "@colorIndianRed": {
+    "description": "The name of the color, Indian Red."
+  },
+  "colorPeru": "ቀላል ቡናማ",
+  "@colorPeru": {
+    "description": "The name of the color, Peru."
+  },
+  "colorChocolate": "ብርቱካናማ",
+  "@colorChocolate": {
+    "description": "The name of the color, Chocolate."
+  },
+  "colorTan": "ቀላል ቡናማ",
+  "@colorTan": {
+    "description": "The name of the color, Tan."
+  },
+  "colorLightGray": "ቀላል ግራጫ",
+  "@colorLightGray": {
+    "description": "The name of the color, Light Gray."
+  },
+  "colorThistle": "ላቬንደር",
+  "@colorThistle": {
+    "description": "The name of the color, Thistle."
+  },
+  "colorOrchid": "ላቬንደር",
+  "@colorOrchid": {
+    "description": "The name of the color, Orchid."
+  },
+  "colorGoldenrod": "ወርቃማ",
+  "@colorGoldenrod": {
+    "description": "The name of the color, Goldenrod."
+  },
+  "colorPaleVioletRed": "ጽጌረዳ",
+  "@colorPaleVioletRed": {
+    "description": "The name of the color, Pale Violet Red."
+  },
+  "colorCrimson": "ቀይ",
+  "@colorCrimson": {
+    "description": "The name of the color, Crimson."
+  },
+  "colorGainsboro": "ቀላል ግራጫ",
+  "@colorGainsboro": {
+    "description": "The name of the color, Gainsboro."
+  },
+  "colorPlum": "ሮዝ",
+  "@colorPlum": {
+    "description": "The name of the color, Plum."
+  },
+  "colorBurlyWood": "ቀላል ቡናማ",
+  "@colorBurlyWood": {
+    "description": "The name of the color, Burly Wood."
+  },
+  "colorLightCyan": "ሰማይ ሰማያዊ",
+  "@colorLightCyan": {
+    "description": "The name of the color, Light Cyan."
+  },
+  "colorLavender": "ቀላል ሰማያዊ",
+  "@colorLavender": {
+    "description": "The name of the color, Lavender."
+  },
+  "colorDarkSalmon": "ጽጌረዳ",
+  "@colorDarkSalmon": {
+    "description": "The name of the color, Dark Salmon."
+  },
+  "colorViolet": "ላቬንደር",
+  "@colorViolet": {
+    "description": "The name of the color, Violet."
+  },
+  "colorPaleGoldenrod": "ቀላል ቢጫ",
+  "@colorPaleGoldenrod": {
+    "description": "The name of the color, Pale Goldenrod."
+  },
+  "colorLightCoral": "ጽጌረዳ",
+  "@colorLightCoral": {
+    "description": "The name of the color, Light Coral."
+  },
+  "colorKhaki": "ቀላል ቢጫ",
+  "@colorKhaki": {
+    "description": "The name of the color, Khaki."
+  },
+  "colorAliceBlue": "ነጭ",
+  "@colorAliceBlue": {
+    "description": "The name of the color, Alice Blue."
+  },
+  "colorHoneydew": "ነጭ",
+  "@colorHoneydew": {
+    "description": "The name of the color, Honeydew."
+  },
+  "colorAzure": "ነጭ",
+  "@colorAzure": {
+    "description": "The name of the color, Azure."
+  },
+  "colorSandyBrown": "ቀላል ብርቱካናማ",
+  "@colorSandyBrown": {
+    "description": "The name of the color, Sandy Brown."
+  },
+  "colorWheat": "ቀላል ቢጫ",
+  "@colorWheat": {
+    "description": "The name of the color, Wheat."
+  },
+  "colorBeige": "ቀላል ቢጫ",
+  "@colorBeige": {
+    "description": "The name of the color, Beige."
+  },
+  "colorWhiteSmoke": "ነጭ",
+  "@colorWhiteSmoke": {
+    "description": "The name of the color, White Smoke."
+  },
+  "colorMintCream": "ነጭ",
+  "@colorMintCream": {
+    "description": "The name of the color, Mint Cream."
+  },
+  "colorGhostWhite": "ነጭ",
+  "@colorGhostWhite": {
+    "description": "The name of the color, Ghost White."
+  },
+  "colorSalmon": "ጽጌረዳ",
+  "@colorSalmon": {
+    "description": "The name of the color, Salmon."
+  },
+  "colorAntiqueWhite": "ቀላል ብርቱካናማ",
+  "@colorAntiqueWhite": {
+    "description": "The name of the color, Antique White."
+  },
+  "colorLinen": "ቀላል ብርቱካናማ",
+  "@colorLinen": {
+    "description": "The name of the color, Linen."
+  },
+  "colorLightGoldenrodYellow": "ቀላል ቢጫ",
+  "@colorLightGoldenrodYellow": {
+    "description": "The name of the color, Light Goldenrod Yellow."
+  },
+  "colorOldLace": "ነጭ",
+  "@colorOldLace": {
+    "description": "The name of the color, Old Lace."
+  },
+  "colorRed": "ቀይ",
+  "@colorRed": {
+    "description": "The name of the color, Red."
+  },
+  "colorMagenta": "ሐምራዊ",
+  "@colorMagenta": {
+    "description": "The name of the color, Magenta."
+  },
+  "colorDeepPink": "ሮዝ",
+  "@colorDeepPink": {
+    "description": "The name of the color, Deep Pink."
+  },
+  "colorOrangeRed": "ቀይ",
+  "@colorOrangeRed": {
+    "description": "The name of the color, Orange Red."
+  },
+  "colorTomato": "ቀይ",
+  "@colorTomato": {
+    "description": "The name of the color, Tomato."
+  },
+  "colorHotPink": "ሮዝ",
+  "@colorHotPink": {
+    "description": "The name of the color, Hot Pink."
+  },
+  "colorCoral": "ቀይ",
+  "@colorCoral": {
+    "description": "The name of the color, Coral."
+  },
+  "colorDarkOrange": "ብርቱካናማ",
+  "@colorDarkOrange": {
+    "description": "The name of the color, Dark Orange."
+  },
+  "colorLightSalmon": "ጽጌረዳ",
+  "@colorLightSalmon": {
+    "description": "The name of the color, Light Salmon."
+  },
+  "colorOrange": "ወርቃማ",
+  "@colorOrange": {
+    "description": "The name of the color, Orange."
+  },
+  "colorLightPink": "ጽጌረዳ",
+  "@colorLightPink": {
+    "description": "The name of the color, Light Pink."
+  },
+  "colorPink": "ጽጌረዳ",
+  "@colorPink": {
+    "description": "The name of the color, Pink."
+  },
+  "colorGold": "ወርቃማ",
+  "@colorGold": {
+    "description": "The name of the color, Gold."
+  },
+  "colorPeachPuff": "ቀላል ብርቱካናማ",
+  "@colorPeachPuff": {
+    "description": "The name of the color, Peach Puff."
+  },
+  "colorNavajoWhite": "ቀላል ብርቱካናማ",
+  "@colorNavajoWhite": {
+    "description": "The name of the color, Navajo White."
+  },
+  "colorMoccasin": "ቀላል ብርቱካናማ",
+  "@colorMoccasin": {
+    "description": "The name of the color, Moccasin."
+  },
+  "colorBisque": "ቀላል ብርቱካናማ",
+  "@colorBisque": {
+    "description": "The name of the color, Bisque."
+  },
+  "colorMistyRose": "ጽጌረዳ",
+  "@colorMistyRose": {
+    "description": "The name of the color, Misty Rose."
+  },
+  "colorBlanchedAlmond": "ቀላል ብርቱካናማ",
+  "@colorBlanchedAlmond": {
+    "description": "The name of the color, Blanched Almond."
+  },
+  "colorPapayaWhip": "ቀላል ብርቱካናማ",
+  "@colorPapayaWhip": {
+    "description": "The name of the color, Papaya Whip."
+  },
+  "colorLavenderBlush": "ነጭ",
+  "@colorLavenderBlush": {
+    "description": "The name of the color, Lavender Blush."
+  },
+  "colorSeaShell": "ነጭ",
+  "@colorSeaShell": {
+    "description": "The name of the color, Sea Shell."
+  },
+  "colorCornsilk": "ቀላል ቢጫ",
+  "@colorCornsilk": {
+    "description": "The name of the color, Cornsilk."
+  },
+  "colorLemonChiffon": "ቀላል ቢጫ",
+  "@colorLemonChiffon": {
+    "description": "The name of the color, Lemon Chiffon."
+  },
+  "colorFloralWhite": "ነጭ",
+  "@colorFloralWhite": {
+    "description": "The name of the color, Floral White."
+  },
+  "colorSnow": "ነጭ",
+  "@colorSnow": {
+    "description": "The name of the color, Snow."
+  },
+  "colorYellow": "ቢጫ",
+  "@colorYellow": {
+    "description": "The name of the color, Yellow."
+  },
+  "colorLightYellow": "ቀላል ቢጫ",
+  "@colorLightYellow": {
+    "description": "The name of the color, Light Yellow."
+  },
+  "colorIvory": "ነጭ",
+  "@colorIvory": {
+    "description": "The name of the color, Ivory."
+  },
+  "colorWhite": "ነጭ",
+  "@colorWhite": {
+    "description": "The name of the color, White."
+  }
+}

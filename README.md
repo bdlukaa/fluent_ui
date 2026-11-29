@@ -107,6 +107,7 @@ FluentThemeData(
 
 FluentUI widgets currently supports out-of-the-box an wide number of languages, including:
 
+- Amharic(@codekarmainme)
 - Arabic (@dmakwt)
 - Bahasa Indonesia (@ekasetiawans)
 - Belarusian (@superkeka)
