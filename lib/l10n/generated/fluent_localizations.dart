@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart' as intl;
 
+import 'fluent_localizations_am.dart';
 import 'fluent_localizations_ar.dart';
 import 'fluent_localizations_be.dart';
 import 'fluent_localizations_bn.dart';
@@ -130,6 +131,7 @@ abstract class FluentLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
+    Locale('am'),
     Locale('ar'),
     Locale('be'),
     Locale('bn'),
@@ -1296,6 +1298,7 @@ class _FluentLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) => <String>[
+    'am',
     'ar',
     'be',
     'bn',
@@ -1357,6 +1360,8 @@ FluentLocalizations lookupFluentLocalizations(Locale locale) {
 
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
+    case 'am':
+      return FluentLocalizationsAm();
     case 'ar':
       return FluentLocalizationsAr();
     case 'be':
