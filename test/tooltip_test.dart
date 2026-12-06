@@ -107,6 +107,52 @@ void main() {
     expect(find.text('Styled delay tooltip'), findsOneWidget);
   });
 
+  testWidgets('Interactive tooltip accepts pointer input', (tester) async {
+    var pressed = false;
+    await tester.pumpWidget(
+      wrapApp(
+        child: ScaffoldPage(
+          content: Center(
+            child: Tooltip(
+              interactive: true,
+              richMessage: WidgetSpan(
+                child: GestureDetector(
+                  onTap: () => pressed = true,
+                  child: const Text('Interactive action'),
+                ),
+              ),
+              child: Button(
+                key: const Key('InteractiveTooltipButton'),
+                child: const Text('Hover Me'),
+                onPressed: () {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final gesture = await tester.createGesture(
+      kind: PointerDeviceKind.mouse,
+      pointer: 1,
+    );
+    await gesture.addPointer(location: Offset.zero);
+    await tester.pump();
+    await gesture.moveTo(
+      tester.getCenter(find.byKey(const Key('InteractiveTooltipButton'))),
+    );
+    await tester.pumpAndSettle(const Duration(milliseconds: 1500));
+
+    await gesture.moveTo(tester.getCenter(find.text('Interactive action')));
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('Interactive action'), findsOneWidget);
+
+    await gesture.down(tester.getCenter(find.text('Interactive action')));
+    await gesture.up();
+    await tester.pump();
+    expect(pressed, isTrue);
+  });
+
   testWidgets('Tooltip dismisses when clicking outside', (tester) async {
     await tester.pumpWidget(
       wrapApp(

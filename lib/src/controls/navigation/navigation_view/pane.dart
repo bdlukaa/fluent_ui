@@ -1156,8 +1156,9 @@ class _CompactNavigationPane extends StatelessWidget {
     final showReplacement =
         pane.autoSuggestBox != null && pane.autoSuggestBoxReplacement != null;
 
+    // No key shared with the open pane here: keyless inflates a fresh subtree
+    // per position instead of retaking the keyed element mid-layout (crash).
     return AnimatedContainer(
-      key: view._panelKey,
       duration: theme.animationDuration ?? Duration.zero,
       curve: theme.animationCurve ?? Curves.linear,
       width: pane.size?.compactWidth ?? kCompactNavigationPaneWidth,
@@ -1226,7 +1227,6 @@ class _OpenNavigationPane extends StatefulWidget {
     this.onItemSelected,
     this.initiallyOpen = false,
     this.onAnimationEnd,
-    this.usePanelKey = true,
   }) : super(key: pane.key);
 
   final NavigationPane pane;
@@ -1234,16 +1234,6 @@ class _OpenNavigationPane extends StatefulWidget {
   final NavigationPaneThemeData theme;
   final bool initiallyOpen;
   final VoidCallback? onAnimationEnd;
-
-  /// Whether to use the shared [NavigationViewState._panelKey] for the
-  /// internal [AnimatedContainer].
-  ///
-  /// When `true` (the default), the [AnimatedContainer]'s state is shared
-  /// across compact and expanded modes, enabling the smooth width animation
-  /// between them. Set to `false` in minimal mode to prevent the
-  /// [AnimatedContainer] state from being reused when transitioning to compact
-  /// mode, which would otherwise cause a spurious width animation.
-  final bool usePanelKey;
 
   @override
   State<_OpenNavigationPane> createState() => _OpenNavigationPaneState();
@@ -1281,7 +1271,6 @@ class _OpenNavigationPaneState extends State<_OpenNavigationPane> {
     return AnimatedContainer(
       duration: theme.animationDuration ?? Duration.zero,
       curve: theme.animationCurve ?? Curves.linear,
-      key: widget.usePanelKey ? view._panelKey : null,
       width: paneWidth,
       onEnd: widget.onAnimationEnd,
       child: LayoutBuilder(

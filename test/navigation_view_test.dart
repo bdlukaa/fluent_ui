@@ -231,6 +231,90 @@ void main() {
         expect(find.byType(NavigationView), findsOneWidget);
       }
     });
+
+    testWidgets('NavigationView can switch pane positions during animation', (
+      tester,
+    ) async {
+      final key = GlobalKey<NavigationViewState>();
+      late StateSetter setState;
+      var displayMode = PaneDisplayMode.compact;
+
+      await tester.pumpWidget(
+        FluentApp(
+          home: StatefulBuilder(
+            builder: (context, update) {
+              setState = update;
+              return SizedBox(
+                width: 500,
+                height: 800,
+                child: NavigationView(
+                  key: key,
+                  pane: NavigationPane(
+                    selected: 0,
+                    displayMode: displayMode,
+                    items: [
+                      PaneItem(
+                        icon: const Icon(FluentIcons.home),
+                        title: const Text('Home'),
+                        body: const Center(child: Text('Home')),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      );
+
+      key.currentState!.togglePane();
+      await tester.pump(const Duration(milliseconds: 1));
+      setState(() => displayMode = PaneDisplayMode.minimal);
+      await tester.pump();
+      setState(() => displayMode = PaneDisplayMode.compact);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('minimalReservedTopExtent controls minimal content offset', (
+      tester,
+    ) async {
+      Future<double> contentTop(double reservedTop) async {
+        await tester.pumpWidget(
+          FluentApp(
+            home: SizedBox(
+              width: 500,
+              height: 800,
+              child: NavigationView(
+                minimalReservedTopExtent: reservedTop,
+                pane: NavigationPane(
+                  selected: 0,
+                  displayMode: PaneDisplayMode.minimal,
+                  items: [
+                    PaneItem(
+                      icon: const Icon(FluentIcons.home),
+                      title: const Text('Home'),
+                      body: const SizedBox(
+                        key: Key('minimal-content'),
+                        width: double.infinity,
+                        height: double.infinity,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        return tester.getTopLeft(find.byKey(const Key('minimal-content'))).dy;
+      }
+
+      final defaultTop = await contentTop(38);
+      final zeroTop = await contentTop(0);
+      expect(defaultTop - zeroTop, 38);
+    });
   });
 
   // Tests for GitHub Issue #919 - NavigationView rework

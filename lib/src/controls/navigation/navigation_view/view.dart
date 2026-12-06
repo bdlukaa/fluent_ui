@@ -137,10 +137,21 @@ class NavigationView extends StatefulWidget {
     this.transitionBuilder,
     this.paneBodyBuilder,
     this.onDisplayModeChanged,
+    this.minimalReservedTopExtent = 38.0,
   }) : assert(
          (pane != null && content == null) || (pane == null && content != null),
          'Either pane or content must be provided',
        );
+
+  /// Height of the band reserved at the top of the view when the pane is in
+  /// [PaneDisplayMode.minimal] display mode. The drawer slides out from behind
+  /// this band, which is painted with the scaffold background so that a window
+  /// title bar drawn above the view covers it cleanly.
+  ///
+  /// Defaults to `38`, the height of a standard Windows title bar. Set it to
+  /// `0` when nothing overlaps the top of the view, so that the drawer's
+  /// rounded top corners stay visible.
+  final double minimalReservedTopExtent;
 
   final Widget? titleBar;
 
@@ -255,7 +266,14 @@ class NavigationView extends StatefulWidget {
           defaultValue: Clip.antiAlias,
         ),
       )
-      ..add(DiagnosticsProperty('contentShape', contentShape));
+      ..add(DiagnosticsProperty('contentShape', contentShape))
+      ..add(
+        DoubleProperty(
+          'minimalReservedTopExtent',
+          minimalReservedTopExtent,
+          defaultValue: 38.0,
+        ),
+      );
   }
 
   @override
@@ -293,7 +311,13 @@ class NavigationViewState extends State<NavigationView> {
   final _secondaryListKey = GlobalKey();
   final _selectedItemKey = GlobalKey();
   final _contentKey = GlobalKey();
-  final _overlayKey = GlobalKey();
+  // One overlay host key per pane position: sharing a single key and retaking
+  // it while the body rebuilds during layout crashes.
+  final _columnOverlayOpenKey = GlobalKey();
+  final _columnOverlayCompactKey = GlobalKey();
+  final _stackOverlayOpenKey = GlobalKey();
+  final _stackOverlayCompactKey = GlobalKey();
+  final _minimalPaneKey = GlobalKey();
 
   bool _minimalPaneOpen = false;
 
@@ -349,6 +373,11 @@ class NavigationViewState extends State<NavigationView> {
         _compactOverlayOpen,
         identifier: 'compactOverlayOpen',
       );
+      // Distinct overlay keys inflate a fresh stack, so no width animation (or
+      // its onEnd) runs to reset _isTransitioning; release it on the next frame.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _animationEndCallback();
+      });
       return;
     }
     _compactOverlayOpen = false;
@@ -952,7 +981,7 @@ class NavigationViewState extends State<NavigationView> {
                   child: () {
                     if (openedWithoutOverlay) {
                       return Mica(
-                        key: _overlayKey,
+                        key: _columnOverlayOpenKey,
                         backgroundColor: theme.backgroundColor,
                         child: _OpenNavigationPane(
                           theme: theme,
@@ -963,7 +992,7 @@ class NavigationViewState extends State<NavigationView> {
                       );
                     } else {
                       return KeyedSubtree(
-                        key: _overlayKey,
+                        key: _columnOverlayCompactKey,
                         child: _CompactNavigationPane(
                           pane: pane,
                           onOpenSearch: widget.onOpenSearch,
@@ -1008,7 +1037,7 @@ class NavigationViewState extends State<NavigationView> {
               if (_compactOverlayOpen) {
                 return ClipRect(
                   child: Mica(
-                    key: _overlayKey,
+                    key: _stackOverlayOpenKey,
                     backgroundColor: theme.overlayBackgroundColor,
                     elevation: 10,
                     // A foreground border takes no layout space, so the pane
@@ -1033,7 +1062,7 @@ class NavigationViewState extends State<NavigationView> {
                 );
               } else {
                 return Mica(
-                  key: _overlayKey,
+                  key: _stackOverlayCompactKey,
                   backgroundColor: theme.backgroundColor,
                   child: Padding(
                     padding: EdgeInsetsDirectional.only(top: paneTopPadding),
@@ -1066,9 +1095,10 @@ class NavigationViewState extends State<NavigationView> {
     final showPaneToggle =
         toggleButtonPosition == PaneToggleButtonPosition.pane;
     final titleBarHeight = TitleBar.calculateHeight(context, widget.titleBar);
-    final topOffset = titleBarHeight > (showPaneToggle ? 38.0 : 0.0)
+    final reservedTop = showPaneToggle ? widget.minimalReservedTopExtent : 0.0;
+    final topOffset = titleBarHeight > reservedTop
         ? titleBarHeight
-        : (showPaneToggle ? 38.0 : 0.0);
+        : reservedTop;
 
     return Stack(
       children: [
@@ -1099,7 +1129,7 @@ class NavigationViewState extends State<NavigationView> {
             ),
           ),
         AnimatedPositionedDirectional(
-          key: _overlayKey,
+          key: _minimalPaneKey,
           duration: theme.animationDuration ?? Duration.zero,
           curve: theme.animationCurve ?? Curves.linear,
           start: isMinimalPaneOpen ? 0.0 : -openSize,
@@ -1136,7 +1166,6 @@ class NavigationViewState extends State<NavigationView> {
                   child: _OpenNavigationPane(
                     theme: theme,
                     pane: pane,
-                    usePanelKey: false,
                     onItemSelected: () {
                       if (_displayMode == PaneDisplayMode.minimal) {
                         isMinimalPaneOpen = false;
