@@ -17,6 +17,21 @@ class _TreeViewPageState extends State<TreeViewPage> with PageMixin {
   late final TreeViewController _lazyController;
   late final TreeViewController _gesturesController;
 
+  final _expandIconItems = [
+    TreeViewItem(
+      content: const Text('Documents'),
+      expanded: false,
+      children: [
+        TreeViewItem(
+          content: const Text('Reports'),
+          expanded: false,
+          children: [TreeViewItem(content: const Text('Report.docx'))],
+        ),
+        TreeViewItem(content: const Text('Notes.txt')),
+      ],
+    ),
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -409,6 +424,32 @@ TreeView(
                     }),
               };
             },
+          ),
+        ),
+        subtitle(content: const Text('A TreeView with a custom expand icon')),
+        description(
+          content: const Text(
+            'Use expandIconBuilder to replace the default chevron. The builder '
+            'receives the item, so the icon can change when it is expanded.',
+          ),
+        ),
+        CodeSnippetCard(
+          codeSnippet: '''
+TreeView(
+  items: items,
+  expandIconBuilder: (context, item) => Icon(
+    item.expanded ? FluentIcons.open_folder_horizontal : FluentIcons.folder,
+    size: 16,
+  ),
+)''',
+          child: TreeView(
+            items: _expandIconItems,
+            expandIconBuilder: (final context, final item) => Icon(
+              item.expanded
+                  ? FluentIcons.open_folder_horizontal
+                  : FluentIcons.folder,
+              size: 16,
+            ),
           ),
         ),
       ],
