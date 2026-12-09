@@ -38,6 +38,15 @@ typedef TreeViewItemOnExpandToggle =
 typedef TreeViewItemGesturesCallback =
     Map<Type, GestureRecognizerFactory> Function(TreeViewItem item);
 
+/// A builder that returns the expand/collapse icon of an expandable
+/// [TreeViewItem].
+///
+/// Read [TreeViewItem.expanded] to show a different icon for each state.
+///
+/// Used by [TreeView.expandIconBuilder]
+typedef TreeViewItemExpandIconBuilder =
+    Widget Function(BuildContext context, TreeViewItem item);
+
 const double _whiteSpace = 8;
 
 /// Default loading indicator used by [TreeView]
@@ -887,6 +896,7 @@ class TreeView extends StatefulWidget {
     this.onItemExpandToggle,
     this.onSecondaryTap,
     this.gesturesBuilder,
+    this.expandIconBuilder,
     this.loadingWidget = kTreeViewLoadingIndicator,
     this.shrinkWrap = true,
     this.scrollPrimary,
@@ -959,6 +969,32 @@ class TreeView extends StatefulWidget {
   ///
   /// This is called alongside [TreeViewItem.gestures]
   final TreeViewItemGesturesCallback? gesturesBuilder;
+
+  /// Builds the expand/collapse icon of each expandable item.
+  ///
+  /// The returned widget replaces the default chevron. It is placed in the
+  /// same hit area, so tapping it still toggles the item. An [IconTheme] with
+  /// the default chevron's size and color is provided to it.
+  ///
+  /// It is not called while an item is loading; [loadingWidget] is shown
+  /// instead.
+  ///
+  /// If null, a chevron that points down when the item is expanded is used.
+  ///
+  /// {@tool snippet}
+  /// This example shows a folder icon that opens when the item is expanded:
+  ///
+  /// ```dart
+  /// TreeView(
+  ///   items: items,
+  ///   expandIconBuilder: (context, item) => Icon(
+  ///     item.expanded ? FluentIcons.open_folder_horizontal : FluentIcons.folder,
+  ///     size: 16,
+  ///   ),
+  /// )
+  /// ```
+  /// {@end-tool}
+  final TreeViewItemExpandIconBuilder? expandIconBuilder;
 
   /// Called when the selection changes. The items that are currently
   /// selected will be passed to the callback. This could be empty
@@ -1060,6 +1096,13 @@ class TreeView extends StatefulWidget {
           value: narrowSpacing,
           defaultValue: false,
           ifTrue: 'narrow spacing',
+        ),
+      )
+      ..add(
+        FlagProperty(
+          'hasCustomExpandIconBuilder',
+          value: expandIconBuilder != null,
+          ifTrue: 'custom expand icon builder',
         ),
       )
       ..add(
@@ -1202,6 +1245,7 @@ class TreeViewState extends State<TreeView> with AutomaticKeepAliveClientMixin {
                     onSecondaryTap: (details) {},
                     onExpandToggle: () {},
                     loadingWidgetFallback: widget.loadingWidget,
+                    expandIconBuilder: widget.expandIconBuilder,
                   )
                 : null,
             itemCount: _items.length,
@@ -1284,6 +1328,7 @@ class TreeViewState extends State<TreeView> with AutomaticKeepAliveClientMixin {
                 },
                 onInvoked: (reason) => _invokeItem(item, reason),
                 loadingWidgetFallback: widget.loadingWidget,
+                expandIconBuilder: widget.expandIconBuilder,
               );
             },
           ),
@@ -1329,6 +1374,7 @@ class _TreeViewItem extends StatelessWidget {
     required this.onInvoked,
     required this.loadingWidgetFallback,
     required this.narrowSpacing,
+    this.expandIconBuilder,
     super.key,
   });
 
@@ -1341,6 +1387,7 @@ class _TreeViewItem extends StatelessWidget {
   final void Function(TreeViewItemInvokeReason reason) onInvoked;
   final Widget loadingWidgetFallback;
   final bool narrowSpacing;
+  final TreeViewItemExpandIconBuilder? expandIconBuilder;
 
   /// Moves focus to [item] for a press and drops the cached traversal order of
   /// its scope. A node that lost its attachment has no scope and cannot take
@@ -1530,15 +1577,24 @@ class _TreeViewItem extends StatelessWidget {
                                 color: Colors.transparent,
                                 borderRadius: BorderRadius.circular(5),
                               ),
-                              child: Icon(
-                                item.expanded
-                                    ? FluentIcons.chevron_down
-                                    : direction == TextDirection.ltr
-                                    ? FluentIcons.chevron_right
-                                    : FluentIcons.chevron_left,
-                                size: 8,
-                                color: itemForegroundColor,
-                              ),
+                              child: switch (expandIconBuilder) {
+                                final builder? => IconTheme.merge(
+                                  data: IconThemeData(
+                                    size: 8,
+                                    color: itemForegroundColor,
+                                  ),
+                                  child: builder(context, item),
+                                ),
+                                null => Icon(
+                                  item.expanded
+                                      ? FluentIcons.chevron_down
+                                      : direction == TextDirection.ltr
+                                      ? FluentIcons.chevron_right
+                                      : FluentIcons.chevron_left,
+                                  size: 8,
+                                  color: itemForegroundColor,
+                                ),
+                              },
                             ),
                           )
                       else
