@@ -2,6 +2,7 @@
 
 * fix: Flyouts use the themes around their target, such as a nested `FluentTheme`, instead of the themes above the navigator. ([#1385](https://github.com/bdlukaa/fluent_ui/pull/1385))
 * fix: `TimePicker` pads minutes to two digits, for example "05" instead of "5". ([#1384](https://github.com/bdlukaa/fluent_ui/pull/1384))
+* feat: `Checkbox` draws its check mark and indeterminate dash in from left to right when it becomes checked or indeterminate, matching the WinUI check animation. The animation is skipped when `MediaQueryData.disableAnimations` is true. ([#1272](https://github.com/bdlukaa/fluent_ui/issues/1272))
 
 ## 4.18.1
 
