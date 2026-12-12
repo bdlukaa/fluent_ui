@@ -1,4 +1,5 @@
 import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 TextStyle _renderedTextStyle(WidgetTester tester, Finder buttonFinder) {
@@ -257,4 +258,88 @@ void main() {
       }
     });
   });
+
+  for (final brightness in Brightness.values) {
+    testWidgets(
+      'Button border matches the WinUI elevation border in ${brightness.name} '
+      'theme',
+      (tester) async {
+        final background = brightness == Brightness.light
+            ? const Color(0xFFFFFFFF)
+            : const Color(0xFF000000);
+        final key = GlobalKey();
+        await tester.pumpWidget(
+          FluentApp(
+            theme: FluentThemeData(brightness: brightness),
+            home: Align(
+              alignment: Alignment.topLeft,
+              child: RepaintBoundary(
+                key: key,
+                child: ColoredBox(
+                  color: background,
+                  child: Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: SizedBox(
+                      width: 100,
+                      height: 32,
+                      child: Button(
+                        onPressed: () {},
+                        child: const SizedBox.shrink(),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final res = FluentTheme.of(
+          tester.element(find.byType(Button)),
+        ).resources;
+        final fill = Color.alphaBlend(res.controlFillColorDefault, background);
+        final strokeDefault = Color.alphaBlend(
+          res.controlStrokeColorDefault,
+          fill,
+        );
+        final strokeSecondary = Color.alphaBlend(
+          res.controlStrokeColorSecondary,
+          fill,
+        );
+
+        final boundary = tester.renderObject<RenderRepaintBoundary>(
+          find.byKey(key),
+        );
+        final image = (await tester.runAsync(boundary.toImage))!;
+        final bytes = (await tester.runAsync(image.toByteData))!;
+        void expectPixel(int x, int y, Color expected, String reason) {
+          final offset = (y * image.width + x) * 4;
+          expect(
+            bytes.getUint8(offset),
+            closeTo((expected.r * 255).round(), 2),
+            reason: reason,
+          );
+        }
+
+        // The button spans x 10..110 and y 10..42.
+        final light = brightness == Brightness.light;
+        expectPixel(
+          60,
+          10,
+          light ? strokeDefault : strokeSecondary,
+          'top border',
+        );
+        expectPixel(10, 26, strokeDefault, 'left border');
+        expectPixel(
+          60,
+          41,
+          light ? strokeSecondary : strokeDefault,
+          'bottom border',
+        );
+        expectPixel(60, 26, fill, 'fill');
+        image.dispose();
+      },
+    );
+  }
 }

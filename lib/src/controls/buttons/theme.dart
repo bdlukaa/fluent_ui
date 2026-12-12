@@ -365,6 +365,13 @@ class ButtonThemeData with Diagnosticable {
   }
 
   /// Returns the default shape border for buttons based on the current state.
+  ///
+  /// At rest and on hover, this matches the WinUI `ControlElevationBorderBrush`:
+  /// the border is [ResourceDictionary.controlStrokeColorDefault], with a
+  /// [ResourceDictionary.controlStrokeColorSecondary] edge that fades out over
+  /// 3 pixels. The edge is at the bottom in light theme and at the top in dark
+  /// theme. When pressed or disabled, the border is
+  /// [ResourceDictionary.controlStrokeColorDefault].
   static ShapeBorder shapeBorder(
     BuildContext context,
     Set<WidgetState> states,
@@ -379,13 +386,16 @@ class ButtonThemeData with Diagnosticable {
       return RoundedRectangleGradientBorder(
         borderRadius: BorderRadius.circular(4),
         gradient: LinearGradient(
-          begin: Alignment.center,
-          end: const Alignment(0, 3),
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
           colors: [
             theme.resources.controlStrokeColorSecondary,
             theme.resources.controlStrokeColorDefault,
           ],
-          stops: const [0.3, 1.0],
+          stops: const [0.33, 1.0],
+          transform: _ElevationBorderTransform(
+            fromBottom: theme.brightness == Brightness.light,
+          ),
         ),
       );
     }
@@ -420,4 +430,37 @@ class ButtonThemeData with Diagnosticable {
         ? res.subtleFillColorTransparent
         : res.controlAltFillColorSecondary;
   }
+}
+
+/// Fits a top-to-bottom [LinearGradient] into the 3 pixels at one edge of the
+/// painted rectangle, like the WinUI `ControlElevationBorderBrush`, which is a
+/// `LinearGradientBrush` from (0, 0) to (0, 3) with `MappingMode="Absolute"`.
+///
+/// If [fromBottom] is true, the gradient is flipped vertically so that it
+/// starts at the bottom edge, as in the light theme brush.
+class _ElevationBorderTransform extends GradientTransform {
+  const _ElevationBorderTransform({required this.fromBottom});
+
+  /// The height of the gradient, in logical pixels.
+  static const double extent = 3;
+
+  /// Whether the gradient starts at the bottom edge instead of the top edge.
+  final bool fromBottom;
+
+  @override
+  Matrix4? transform(Rect bounds, {TextDirection? textDirection}) {
+    if (bounds.height <= 0) return null;
+    final scale = extent / bounds.height;
+    return Matrix4.identity()
+      ..translateByDouble(0, fromBottom ? bounds.bottom : bounds.top, 0, 1)
+      ..scaleByDouble(1, fromBottom ? -scale : scale, 1, 1)
+      ..translateByDouble(0, -bounds.top, 0, 1);
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is _ElevationBorderTransform && other.fromBottom == fromBottom;
+
+  @override
+  int get hashCode => fromBottom.hashCode;
 }
