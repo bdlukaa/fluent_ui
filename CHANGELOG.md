@@ -5,6 +5,7 @@
 * fix: `Flyout`s use the `FluentTheme`s around their target instead of the one above the closest navigator, allowing nesting themes ([#1385](https://github.com/bdlukaa/fluent_ui/pull/1385))
 * fix: `TimePicker` pads minutes to two digits, for example "05" instead of "5" ([#1384](https://github.com/bdlukaa/fluent_ui/pull/1384))
 * feat: Animate `Checkbox` dash and checked animation ([#1390](https://github.com/bdlukaa/fluent_ui/pull/1390))
+* fix: `ToggleSwitch` drag respects text direction ([#1392](https://github.com/bdlukaa/fluent_ui/pull/1392))
 
 ## 4.18.1
 

@@ -175,15 +175,20 @@ class _ToggleSwitchState extends State<ToggleSwitch> {
   bool get isDisabled => widget.onChanged == null;
   bool _dragging = false;
 
-  Alignment? _alignment;
+  AlignmentDirectional? _alignment;
 
   void _handleAlignmentChanged(
     Offset localPosition,
     double sliderGestureWidth,
+    TextDirection textDirection,
   ) {
+    final dx = switch (textDirection) {
+      TextDirection.ltr => localPosition.dx,
+      TextDirection.rtl => sliderGestureWidth - localPosition.dx,
+    };
     setState(() {
-      _alignment = Alignment(
-        clampDouble(localPosition.dx / sliderGestureWidth, -1, 1),
+      _alignment = AlignmentDirectional(
+        clampDouble(dx / sliderGestureWidth, -1, 1),
         0,
       );
     });
@@ -192,8 +197,10 @@ class _ToggleSwitchState extends State<ToggleSwitch> {
   @override
   Widget build(BuildContext context) {
     assert(debugCheckHasFluentTheme(context));
+    assert(debugCheckHasDirectionality(context));
     final style = ToggleSwitchTheme.of(context).merge(widget.style);
     final sliderGestureWidth = 45.0 + (style.padding?.horizontal ?? 0.0);
+    final textDirection = Directionality.of(context);
     return HoverButton(
       autofocus: widget.autofocus,
       semanticLabel: widget.semanticLabel,
@@ -203,20 +210,28 @@ class _ToggleSwitchState extends State<ToggleSwitch> {
       onHorizontalDragStart: isDisabled
           ? null
           : (e) {
-              _handleAlignmentChanged(e.localPosition, sliderGestureWidth);
+              _handleAlignmentChanged(
+                e.localPosition,
+                sliderGestureWidth,
+                textDirection,
+              );
               setState(() => _dragging = true);
             },
       onHorizontalDragUpdate: isDisabled
           ? null
           : (e) {
-              _handleAlignmentChanged(e.localPosition, sliderGestureWidth);
+              _handleAlignmentChanged(
+                e.localPosition,
+                sliderGestureWidth,
+                textDirection,
+              );
               if (!_dragging) setState(() => _dragging = true);
             },
       onHorizontalDragEnd: isDisabled
           ? null
           : (e) {
               if (_alignment != null) {
-                if (_alignment!.x >= 0.5) {
+                if (_alignment!.start >= 0.5) {
                   widget.onChanged!(true);
                 } else {
                   widget.onChanged!(false);
