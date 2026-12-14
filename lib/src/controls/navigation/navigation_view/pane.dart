@@ -454,12 +454,17 @@ class NavigationPane with Diagnosticable {
     return result;
   }
 
-  Widget _buildItem(NavigationPaneItem item, {int depth = 0}) {
+  Widget _buildItem(
+    NavigationPaneItem item, {
+    int depth = 0,
+    bool compact = false,
+  }) {
     return Builder(
       builder: (context) {
         if (item is PaneItemHeader) {
           // Item Header is not visible on compact pane
-          return const SizedBox();
+          if (compact) return const SizedBox();
+          return item.build(context, depth: depth);
         } else if (item is PaneItemSeparator) {
           return item.build(context, Axis.horizontal);
         } else if (item is PaneItem) {
@@ -1198,7 +1203,7 @@ class _CompactNavigationPane extends StatelessWidget {
                   primary: true,
                   itemCount: pane.items.length,
                   itemBuilder: (context, index) =>
-                      pane._buildItem(pane.items[index]),
+                      pane._buildItem(pane.items[index], compact: true),
                 ),
               ),
             ),
@@ -1209,7 +1214,9 @@ class _CompactNavigationPane extends StatelessWidget {
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 primary: false,
-                children: pane.footerItems.map(pane._buildItem).toList(),
+                children: pane.footerItems
+                    .map((item) => pane._buildItem(item, compact: true))
+                    .toList(),
               ),
             ),
           ],

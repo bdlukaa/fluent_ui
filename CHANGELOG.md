@@ -6,6 +6,7 @@
 * fix: `TimePicker` pads minutes to two digits, for example "05" instead of "5" ([#1384](https://github.com/bdlukaa/fluent_ui/pull/1384))
 * feat: Animate `Checkbox` dash and checked animation ([#1390](https://github.com/bdlukaa/fluent_ui/pull/1390))
 * fix: `ToggleSwitch` drag respects text direction ([#1392](https://github.com/bdlukaa/fluent_ui/pull/1392))
+* fix: `PaneItemHeader` is shown again in the open `NavigationPane`, and aligns to the start edge in right-to-left layouts
 
 ## 4.18.1
 
