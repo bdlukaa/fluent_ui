@@ -174,27 +174,30 @@ class Checkbox extends StatelessWidget {
               return style.uncheckedDecoration?.resolve(state);
             }
           }(),
-          child: checked == null
-              ? _ThirdStateDash(
-                  color:
-                      style.thirdstateIconColor?.resolve(state) ??
-                      style.checkedIconColor?.resolve(state) ??
-                      FluentTheme.of(context).inactiveColor,
-                )
-              : _Icon(
-                  style.icon,
-                  size: 12,
-                  color: () {
-                    if (checked == null) {
-                      return style.thirdstateIconColor?.resolve(state) ??
-                          style.checkedIconColor?.resolve(state);
-                    } else if (checked!) {
-                      return style.checkedIconColor?.resolve(state);
-                    } else {
-                      return style.uncheckedIconColor?.resolve(state);
-                    }
-                  }(),
-                ),
+          child: _GlyphReveal(
+            checked: checked,
+            child: checked == null
+                ? _ThirdStateDash(
+                    color:
+                        style.thirdstateIconColor?.resolve(state) ??
+                        style.checkedIconColor?.resolve(state) ??
+                        FluentTheme.of(context).inactiveColor,
+                  )
+                : _Icon(
+                    style.icon,
+                    size: 12,
+                    color: () {
+                      if (checked == null) {
+                        return style.thirdstateIconColor?.resolve(state) ??
+                            style.checkedIconColor?.resolve(state);
+                      } else if (checked!) {
+                        return style.checkedIconColor?.resolve(state);
+                      } else {
+                        return style.uncheckedIconColor?.resolve(state);
+                      }
+                    }(),
+                  ),
+          ),
         );
         if (content != null) {
           child = Row(
@@ -236,6 +239,102 @@ class _ThirdStateDash extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(height: 1.4, width: 8, color: color);
   }
+}
+
+/// Draws the check mark or the indeterminate dash in from left to right when
+/// the checkbox becomes checked or indeterminate.
+///
+/// This follows the WinUI `AnimatedAcceptVisualSource` used by the `CheckBox`
+/// glyph, which trims the stroke in along its path over 19 frames at 60 fps
+/// with a `(0.55, 0, 0, 1)` cubic bezier curve. Both strokes of the check mark
+/// run at 45 degrees, so revealing it from left to right matches trimming it
+/// along its path. WinUI removes the check mark in 4 frames, so unchecking is
+/// not animated.
+class _GlyphReveal extends StatefulWidget {
+  const _GlyphReveal({required this.checked, required this.child});
+
+  /// The value of the [Checkbox].
+  final bool? checked;
+
+  /// The check mark or the indeterminate dash.
+  final Widget child;
+
+  /// The duration of the reveal.
+  static const duration = Duration(microseconds: 316667);
+
+  /// The curve of the reveal.
+  static const curve = Cubic(0.55, 0, 0, 1);
+
+  @override
+  State<_GlyphReveal> createState() => _GlyphRevealState();
+}
+
+class _GlyphRevealState extends State<_GlyphReveal>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: _GlyphReveal.duration,
+    value: 1,
+  );
+
+  late final Animation<double> _reveal = CurvedAnimation(
+    parent: _controller,
+    curve: _GlyphReveal.curve,
+  );
+
+  @override
+  void didUpdateWidget(_GlyphReveal oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.checked == oldWidget.checked) return;
+    // Checked (true) or indeterminate (null).
+    final showsGlyph = widget.checked ?? true;
+    final animate =
+        showsGlyph && !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+    if (animate) {
+      _controller.forward(from: 0);
+    } else {
+      _controller.value = 1;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRect(
+      clipper: _HorizontalRevealClipper(_reveal),
+      child: widget.child,
+    );
+  }
+}
+
+/// Clips its child to the left [reveal] fraction of its width.
+///
+/// Nothing is clipped once [reveal] completes, so glyphs that paint outside
+/// their box look the same as without this clipper.
+class _HorizontalRevealClipper extends CustomClipper<Rect> {
+  _HorizontalRevealClipper(this.reveal) : super(reclip: reveal);
+
+  final Animation<double> reveal;
+
+  @override
+  Rect getClip(Size size) {
+    if (reveal.value >= 1) return Rect.largest;
+    return Rect.fromLTRB(
+      0,
+      -size.height,
+      size.width * reveal.value,
+      size.height * 2,
+    );
+  }
+
+  @override
+  bool shouldReclip(_HorizontalRevealClipper oldClipper) =>
+      oldClipper.reveal != reveal;
 }
 
 /// A theme that controls how descendant [Checkbox]es should look like.
