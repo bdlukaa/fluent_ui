@@ -1,9 +1,10 @@
 ## [next]
 
-* feat: Add `TreeView.expandIconBuilder` to replace the expand/collapse chevron of tree view items. ([#1381](https://github.com/bdlukaa/fluent_ui/issues/1381))
-* fix: Flyouts use the themes around their target, such as a nested `FluentTheme`, instead of the themes above the navigator. ([#1385](https://github.com/bdlukaa/fluent_ui/pull/1385))
-* fix: `TimePicker` pads minutes to two digits, for example "05" instead of "5". ([#1384](https://github.com/bdlukaa/fluent_ui/pull/1384))
-* feat: `Checkbox` draws its check mark and indeterminate dash in from left to right when it becomes checked or indeterminate, matching the WinUI check animation. The animation is skipped when `MediaQueryData.disableAnimations` is true. ([#1390](https://github.com/bdlukaa/fluent_ui/pull/1390))
+* fix: Correctly apply gradient border to `Button` ([#1389](https://github.com/bdlukaa/fluent_ui/pull/1389))
+* feat: Add `TreeView.expandIconBuilder` to customize the expand/collapse chevron on Tree View Items ([#1381](https://github.com/bdlukaa/fluent_ui/issues/1381))
+* fix: `Flyout`s use the `FluentTheme`s around their target instead of the one above the closest navigator, allowing nesting themes ([#1385](https://github.com/bdlukaa/fluent_ui/pull/1385))
+* fix: `TimePicker` pads minutes to two digits, for example "05" instead of "5" ([#1384](https://github.com/bdlukaa/fluent_ui/pull/1384))
+* feat: Animate `Checkbox` dash and checked animation ([#1390](https://github.com/bdlukaa/fluent_ui/pull/1390))
 
 ## 4.18.1
 
