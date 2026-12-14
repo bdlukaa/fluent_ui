@@ -831,4 +831,88 @@ void main() {
       expect(rowColor(tester), unfocused);
     });
   });
+
+  group('TreeView.expandIconBuilder', () {
+    List<TreeViewItem> buildItems() => [
+      TreeViewItem(
+        content: const Text('Parent'),
+        expanded: false,
+        children: [TreeViewItem(content: const Text('Child'))],
+      ),
+    ];
+
+    testWidgets('Shows the default chevron when null', (tester) async {
+      await tester.pumpWidget(wrapApp(child: TreeView(items: buildItems())));
+
+      expect(find.byIcon(FluentIcons.chevron_right), findsOneWidget);
+      expect(find.byIcon(FluentIcons.chevron_down), findsNothing);
+
+      await tester.tap(find.byIcon(FluentIcons.chevron_right));
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(FluentIcons.chevron_down), findsOneWidget);
+      expect(find.text('Child'), findsOneWidget);
+    });
+
+    testWidgets('Replaces the chevron and follows the expanded state', (
+      tester,
+    ) async {
+      final builtFor = <String>[];
+
+      await tester.pumpWidget(
+        wrapApp(
+          child: TreeView(
+            items: buildItems(),
+            expandIconBuilder: (context, item) {
+              builtFor.add((item.content as Text).data!);
+              return Icon(
+                item.expanded
+                    ? FluentIcons.open_folder_horizontal
+                    : FluentIcons.folder,
+              );
+            },
+          ),
+        ),
+      );
+
+      expect(find.byIcon(FluentIcons.chevron_right), findsNothing);
+      expect(find.byIcon(FluentIcons.folder), findsOneWidget);
+      expect(find.text('Child'), findsNothing);
+
+      await tester.tap(find.byIcon(FluentIcons.folder));
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(FluentIcons.open_folder_horizontal), findsOneWidget);
+      expect(find.byIcon(FluentIcons.folder), findsNothing);
+      expect(find.text('Child'), findsOneWidget);
+      expect(builtFor, isNot(contains('Child')));
+
+      await tester.tap(find.byIcon(FluentIcons.open_folder_horizontal));
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(FluentIcons.folder), findsOneWidget);
+      expect(find.text('Child'), findsNothing);
+    });
+
+    testWidgets('Gives the custom icon the default size and color', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrapApp(
+          child: TreeView(
+            items: buildItems(),
+            expandIconBuilder: (context, item) =>
+                const Icon(FluentIcons.folder),
+          ),
+        ),
+      );
+
+      final context = tester.element(find.byIcon(FluentIcons.folder));
+      final iconTheme = IconTheme.of(context);
+      final theme = FluentTheme.of(context);
+
+      expect(iconTheme.size, 8);
+      expect(iconTheme.color, theme.resources.textFillColorPrimary);
+    });
+  });
 }
