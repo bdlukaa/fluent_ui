@@ -6,6 +6,7 @@
 * fix: `TimePicker` pads minutes to two digits, for example "05" instead of "5" ([#1384](https://github.com/bdlukaa/fluent_ui/pull/1384))
 * feat: Animate `Checkbox` dash and checked animation ([#1390](https://github.com/bdlukaa/fluent_ui/pull/1390))
 * fix: `ToggleSwitch` drag respects text direction ([#1392](https://github.com/bdlukaa/fluent_ui/pull/1392))
+* fix: `NumberBox` clamps its value again when only `min` or `max` changes. Since 4.9.0 a new bound was applied only if `value` changed in the same rebuild
 
 ## 4.18.1
 

@@ -846,4 +846,105 @@ void main() {
       );
     });
   });
+
+  group('NumberBox min/max updates', () {
+    Widget numberBox({
+      required int value,
+      required ValueChanged<int?> onChanged,
+      int? min,
+      int? max,
+    }) {
+      return wrapApp(
+        child: NumberBox<int>(
+          value: value,
+          min: min,
+          max: max,
+          onChanged: onChanged,
+        ),
+      );
+    }
+
+    testWidgets('lowering max below the value clamps it', (tester) async {
+      final changes = <int?>[];
+      await tester.pumpWidget(
+        numberBox(value: 50, max: 100, onChanged: changes.add),
+      );
+      expect(find.text('50'), findsOneWidget);
+
+      await tester.pumpWidget(
+        numberBox(value: 50, max: 20, onChanged: changes.add),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('20'), findsOneWidget);
+      expect(changes, [20]);
+    });
+
+    testWidgets('raising min above the value clamps it', (tester) async {
+      final changes = <int?>[];
+      await tester.pumpWidget(
+        numberBox(value: 5, min: 0, onChanged: changes.add),
+      );
+
+      await tester.pumpWidget(
+        numberBox(value: 5, min: 10, onChanged: changes.add),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('10'), findsOneWidget);
+      expect(changes, [10]);
+    });
+
+    testWidgets('a new max that still allows the value keeps it', (
+      tester,
+    ) async {
+      final changes = <int?>[];
+      await tester.pumpWidget(
+        numberBox(value: 5, max: 10, onChanged: changes.add),
+      );
+
+      await tester.pumpWidget(
+        numberBox(value: 5, max: 20, onChanged: changes.add),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('5'), findsOneWidget);
+      expect(changes, isEmpty);
+    });
+
+    testWidgets('a parent that stores onChanged gets the clamped value', (
+      tester,
+    ) async {
+      var value = 50;
+      var max = 100;
+      var changeCount = 0;
+      late StateSetter setParentState;
+      await tester.pumpWidget(
+        wrapApp(
+          child: StatefulBuilder(
+            builder: (context, setState) {
+              setParentState = setState;
+              return NumberBox<int>(
+                value: value,
+                max: max,
+                mode: SpinButtonPlacementMode.inline,
+                onChanged: (newValue) {
+                  changeCount++;
+                  setState(() => value = newValue!);
+                },
+              );
+            },
+          ),
+        ),
+      );
+
+      setParentState(() => max = 20);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(value, 20);
+      expect(changeCount, 1);
+      expect(find.text('20'), findsOneWidget);
+    });
+  });
 }

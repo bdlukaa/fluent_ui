@@ -632,18 +632,24 @@ class NumberBoxState<T extends num> extends State<NumberBox<T>> {
       focusNode.addListener(_handleFocusChanged);
     }
 
-    if (oldWidget.value != widget.value) {
+    final valueChanged = oldWidget.value != widget.value;
+    final boundsChanged =
+        (oldWidget.min != widget.min && widget.min != null) ||
+        (oldWidget.max != widget.max && widget.max != null);
+
+    if (valueChanged || boundsChanged) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (widget.value != null) {
-          _updateController(widget.value!);
-        } else {
-          controller.text = '';
+        if (!mounted) return;
+
+        if (valueChanged) {
+          if (widget.value != null) {
+            _updateController(widget.value!);
+          } else {
+            controller.text = '';
+          }
         }
 
-        if ((oldWidget.min != widget.min && widget.min != null) ||
-            (oldWidget.max != widget.max && widget.max != null)) {
-          updateValue();
-        }
+        if (boundsChanged) updateValue();
       });
     }
   }
