@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:fluent_ui/src/controls/pickers/pickers.dart';
 import 'package:fluent_ui/src/intl_script_locale_apply_mixin.dart';
@@ -44,6 +46,15 @@ String _formatMinute(int minute, String locale) {
       minute,
     ),
   );
+}
+
+/// The index in the minute list, which has an item for every [increment]
+/// minutes, of the item closest to [minute].
+int _closestMinuteIndex(int minute, int increment) {
+  final index = minute ~/ increment;
+  final lastIndex = 60 ~/ increment - 1;
+  final isCloserToNext = minute % increment * 2 > increment;
+  return math.min(isCloserToNext ? index + 1 : index, lastIndex);
 }
 
 /// A picker control that lets users select a time.
@@ -245,7 +256,9 @@ class TimePickerState extends State<TimePicker>
           }
           return hour;
         }());
-        _minuteController.jumpToItem(_time.minute);
+        _minuteController.jumpToItem(
+          _closestMinuteIndex(_time.minute, widget.minuteIncrement),
+        );
         _amPmController.jumpToItem(isPm ? 1 : 0);
       });
     }
@@ -269,7 +282,9 @@ class TimePickerState extends State<TimePicker>
         return hour;
       }(),
     );
-    _minuteController = FixedExtentScrollController(initialItem: _time.minute);
+    _minuteController = FixedExtentScrollController(
+      initialItem: _closestMinuteIndex(_time.minute, widget.minuteIncrement),
+    );
 
     _amPmController = FixedExtentScrollController(initialItem: isPm ? 1 : 0);
   }
@@ -454,17 +469,16 @@ class __TimePickerContentPopupState extends State<_TimePickerContentPopup> {
   void initState() {
     super.initState();
     localDate = widget.date;
-    final possibleMinutes = List.generate(
-      60 ~/ widget.minuteIncrement,
-      (index) => index * widget.minuteIncrement,
-    );
-    if (!possibleMinutes.contains(localDate.minute)) {
+    final closestMinute =
+        _closestMinuteIndex(localDate.minute, widget.minuteIncrement) *
+        widget.minuteIncrement;
+    if (localDate.minute != closestMinute) {
       localDate = DateTime(
         localDate.year,
         localDate.month,
         localDate.day,
         localDate.hour,
-        getClosestMinute(possibleMinutes, localDate.minute),
+        closestMinute,
         localDate.second,
         localDate.millisecond,
         localDate.microsecond,
@@ -479,15 +493,6 @@ class __TimePickerContentPopupState extends State<_TimePickerContentPopup> {
         if (mounted) setState(() {});
       });
     }
-  }
-
-  int getClosestMinute(List<int> possibleMinutes, int goal) {
-    return possibleMinutes
-        .reduce(
-          (prev, curr) =>
-              (curr - goal).abs() < (prev - goal).abs() ? curr : prev,
-        )
-        .clamp(0, 59);
   }
 
   void onSelect() {
