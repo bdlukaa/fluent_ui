@@ -657,7 +657,9 @@ class __DatePickerContentPopUpState extends State<_DatePickerContentPopUp> {
                 }),
               ),
               onSelectedItemChanged: (index) {
-                final month = months.elementAt(index);
+                // This is called before the list is rebuilt when the year
+                // changes, so the months of this build can be outdated.
+                final month = monthsInCurrentYear.elementAt(index);
                 final daysInMonth = _getDaysInMonth(month, localDate.year);
 
                 var day = localDate.day;
@@ -771,17 +773,26 @@ class __DatePickerContentPopUpState extends State<_DatePickerContentPopUp> {
               diameterRatio: kPickerDiameterRatio,
               physics: const FixedExtentScrollPhysics(),
               onSelectedItemChanged: (index) {
-                var month = localDate.month;
+                final year = widget.startDate.year + index;
 
-                if (!monthsInCurrentYear.contains(month)) {
-                  month = monthsInCurrentYear.first;
-                }
+                // The new year can have fewer months, if it's the year of the
+                // start or end date, and fewer days in February.
+                final months = _monthsInYear(
+                  DateTime(year),
+                  widget.startDate,
+                  widget.endDate,
+                );
+                final month = localDate.month.clamp(months.first, months.last);
+                final daysInMonth = _getDaysInMonth(month, year);
+
+                var day = localDate.day;
+                if (day > daysInMonth) day = daysInMonth;
 
                 handleDateChanged(
                   DateTime(
-                    widget.startDate.year + index,
+                    year,
                     month,
-                    localDate.day,
+                    day,
                     localDate.hour,
                     localDate.minute,
                     localDate.second,

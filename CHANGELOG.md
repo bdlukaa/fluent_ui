@@ -1,3 +1,7 @@
+## [next]
+
+* fix: `DatePicker` keeps a valid date when the year changes, for example Feb 28 instead of Mar 1 when going from Feb 29, 2024 to 2023, and stays within the months allowed by `startDate` and `endDate`
+
 ## 4.18.2
 
 * fix: Correctly apply gradient border to `Button` ([#1389](https://github.com/bdlukaa/fluent_ui/pull/1389))
