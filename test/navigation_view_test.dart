@@ -1875,6 +1875,53 @@ void main() {
       );
     }
   }
+
+  group('PaneItemHeader', () {
+    Widget app(PaneDisplayMode mode, {TextDirection? direction}) {
+      Widget view = NavigationView(
+        pane: NavigationPane(
+          selected: 0,
+          displayMode: mode,
+          items: [
+            PaneItemHeader(header: const Text('Section')),
+            PaneItem(
+              icon: const Icon(FluentIcons.home),
+              title: const Text('Home'),
+              body: const SizedBox(),
+            ),
+          ],
+        ),
+      );
+      if (direction != null) {
+        view = Directionality(textDirection: direction, child: view);
+      }
+      return FluentApp(home: view);
+    }
+
+    testWidgets('is shown in the expanded pane', (tester) async {
+      await tester.pumpWidget(app(PaneDisplayMode.expanded));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Section'), findsOneWidget);
+    });
+
+    testWidgets('is hidden in the compact pane', (tester) async {
+      await tester.pumpWidget(app(PaneDisplayMode.compact));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Section'), findsNothing);
+    });
+
+    testWidgets('aligns to the start edge in right-to-left', (tester) async {
+      await tester.pumpWidget(
+        app(PaneDisplayMode.expanded, direction: TextDirection.rtl),
+      );
+      await tester.pumpAndSettle();
+
+      final style = DefaultTextStyle.of(tester.element(find.text('Section')));
+      expect(style.textAlign, TextAlign.start);
+    });
+  });
 }
 
 class _PageLifecycle {

@@ -748,7 +748,7 @@ class PaneItemHeader extends NavigationPaneItem {
         overflow: TextOverflow.fade,
         textAlign: view.displayMode == PaneDisplayMode.top
             ? TextAlign.center
-            : TextAlign.left,
+            : TextAlign.start,
         child: header,
       ),
     );
