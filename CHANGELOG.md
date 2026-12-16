@@ -6,6 +6,7 @@
 * fix: `TimePicker` pads minutes to two digits, for example "05" instead of "5" ([#1384](https://github.com/bdlukaa/fluent_ui/pull/1384))
 * feat: Animate `Checkbox` dash and checked animation ([#1390](https://github.com/bdlukaa/fluent_ui/pull/1390))
 * fix: `ToggleSwitch` drag respects text direction ([#1392](https://github.com/bdlukaa/fluent_ui/pull/1392))
+* fix: `TimePicker` with a `minuteIncrement` opens at the selected minute. The minute list used to open at another minute, for example "45" instead of "15" with an increment of 15
 
 ## 4.18.1
 

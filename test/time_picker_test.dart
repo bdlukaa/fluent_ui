@@ -140,4 +140,80 @@ void main() {
     expect(find.text('10'), findsWidgets);
     expect(find.text('5'), findsNothing);
   });
+
+  group('TimePicker with a minuteIncrement opens at the selected minute', () {
+    for (final (increment, minute, opensAt, next) in [
+      (15, 15, 15, 30),
+      (5, 5, 5, 10),
+      (10, 50, 50, 0),
+      // Rounded to the closest increment.
+      (15, 20, 15, 30),
+      (15, 50, 45, 0),
+    ]) {
+      testWidgets('minuteIncrement: $increment, minute: $minute', (
+        tester,
+      ) async {
+        DateTime? changedTime;
+        await tester.pumpWidget(
+          wrapApp(
+            child: TimePicker(
+              hourFormat: HourFormat.HH,
+              selected: DateTime(2023, 1, 1, 10, minute),
+              onChanged: (time) => changedTime = time,
+              minuteIncrement: increment,
+            ),
+          ),
+        );
+
+        await tester.tap(find.byType(TimePicker));
+        await tester.pumpAndSettle();
+
+        // The minute in the middle of the wheel is the selected one.
+        final minutes = find.byType(ListWheelScrollView).at(1);
+        final selected = find.descendant(
+          of: minutes,
+          matching: find.text('$opensAt'.padLeft(2, '0')),
+        );
+        expect(
+          [
+            for (var i = 0; i < selected.evaluate().length; i++)
+              tester.getCenter(selected.at(i)).dy,
+          ],
+          contains(moreOrLessEquals(tester.getCenter(minutes).dy, epsilon: 1)),
+        );
+
+        // Scroll to the next minute.
+        await tester.drag(minutes, const Offset(0, -kOneLineTileHeight));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byIcon(FluentIcons.check_mark));
+        await tester.pumpAndSettle();
+
+        expect(changedTime, DateTime(2023, 1, 1, 10, next));
+      });
+    }
+  });
+
+  testWidgets('TimePicker with a minuteIncrement follows selected while open', (
+    tester,
+  ) async {
+    DateTime? changedTime;
+    Widget picker(DateTime selected) => wrapApp(
+      child: TimePicker(
+        hourFormat: HourFormat.HH,
+        selected: selected,
+        onChanged: (time) => changedTime = time,
+        minuteIncrement: 15,
+      ),
+    );
+    await tester.pumpWidget(picker(DateTime(2023, 1, 1, 10)));
+    await tester.tap(find.byType(TimePicker));
+    await tester.pumpAndSettle();
+
+    await tester.pumpWidget(picker(DateTime(2023, 1, 1, 10, 15)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(FluentIcons.check_mark));
+    await tester.pumpAndSettle();
+
+    expect(changedTime, DateTime(2023, 1, 1, 10, 15));
+  });
 }
