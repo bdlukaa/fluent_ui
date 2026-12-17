@@ -1,3 +1,7 @@
+## [next]
+
+* fix: `AutoSuggestBox` shows and keyboard-selects the new suggestions when `items` changes. The popup kept the old suggestions until the next rebuild, and arrow keys and Enter picked from the old list.
+
 ## 4.18.2+1
 
 * Update devtools extension

@@ -1,4 +1,5 @@
 import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'app_test.dart';
@@ -97,6 +98,96 @@ void main() {
         tester.widget<Acrylic>(find.byType(Acrylic)).luminosityAlpha,
         0.85,
       );
+    },
+  );
+
+  testWidgets('AutoSuggestBox keyboard selection uses the updated items', (
+    tester,
+  ) async {
+    var items = [
+      AutoSuggestBoxItem<String>(label: 'Apple', value: 'apple'),
+      AutoSuggestBoxItem<String>(label: 'Avocado', value: 'avocado'),
+    ];
+    late StateSetter setItems;
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      wrapApp(
+        child: StatefulBuilder(
+          builder: (context, setState) {
+            setItems = setState;
+            return Column(
+              children: [
+                AutoSuggestBox<String>(controller: controller, items: items),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+
+    await tester.enterText(find.byType(TextBox), 'a');
+    await tester.pumpAndSettle();
+
+    // The items are replaced while the text stays the same, for example
+    // when suggestions are fetched after the user typed.
+    setItems(() {
+      items = [AutoSuggestBoxItem<String>(label: 'Banana', value: 'banana')];
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('Banana'), findsOneWidget);
+    expect(find.text('Apple'), findsNothing);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    expect(controller.text, 'Banana');
+  });
+
+  testWidgets(
+    'AutoSuggestBox keeps the keyboard selection when rebuilt with equal items',
+    (tester) async {
+      List<AutoSuggestBoxItem<String>> buildItems() => [
+        AutoSuggestBoxItem<String>(label: 'One', value: 'one'),
+        AutoSuggestBoxItem<String>(label: 'Two', value: 'two'),
+      ];
+      var items = buildItems();
+      late StateSetter setItems;
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        wrapApp(
+          child: StatefulBuilder(
+            builder: (context, setState) {
+              setItems = setState;
+              return Column(
+                children: [
+                  AutoSuggestBox<String>(controller: controller, items: items),
+                ],
+              );
+            },
+          ),
+        ),
+      );
+
+      await tester.enterText(find.byType(TextBox), 'o');
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+
+      // A parent rebuild creates new item objects with the same values.
+      setItems(() => items = buildItems());
+      await tester.pumpAndSettle();
+
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+
+      expect(controller.text, 'Two');
     },
   );
 

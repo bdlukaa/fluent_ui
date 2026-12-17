@@ -580,6 +580,18 @@ class AutoSuggestBoxState<T> extends State<AutoSuggestBox<T>> {
 
     if (widget.items != oldWidget.items) {
       _dynamicItemsController.add(widget.items);
+
+      // Keyboard navigation reads [_localItems], so it must match the new
+      // items. Items are equal by value, so the selected one is carried over.
+      final selectedIndex = _localItems.indexWhere((item) => item._selected);
+      final selected = selectedIndex.isNegative
+          ? null
+          : _localItems[selectedIndex];
+      _localItems = sorter(_controller.text, widget.items);
+      if (selected != null) {
+        final index = _localItems.indexOf(selected);
+        if (!index.isNegative) _localItems[index]._selected = true;
+      }
     }
 
     super.didUpdateWidget(oldWidget);
@@ -1013,7 +1025,8 @@ class _AutoSuggestBoxOverlayState<T> extends State<_AutoSuggestBoxOverlay<T>> {
       if (mounted) setState(() {});
     });
     itemsSubscription = widget.itemsStream.listen((items) {
-      this.items = items;
+      if (!mounted) return;
+      setState(() => this.items = items);
     });
   }
 
