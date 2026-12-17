@@ -1,0 +1,19 @@
+# Compiled DevTools extension
+extension/devtools/build/** linguist-generated=true
+
+# Generated localizations
+lib/l10n/generated/** linguist-generated=true
+
+# Generated icon definitions
+lib/src/icons.dart linguist-generated=true
+lib/src/windows_icons.dart linguist-generated=true
+
+# Generated icon data
+bin/windows_icons/segoeicons.json linguist-generated=true
+
+# Test coverage reports
+coverage/** linguist-generated=true
+
+# Icon reference data
+bin/fabric-icons.json linguist-documentation=true
+bin/windows_icons/segoeicons_index.md linguist-documentation=true
