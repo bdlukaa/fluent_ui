@@ -2,6 +2,11 @@
 
 * fix: `AutoSuggestBox` shows and keyboard-selects the new suggestions when `items` changes. The popup kept the old suggestions until the next rebuild, and arrow keys and Enter picked from the old list.
 
+## 4.18.2+1
+
+* Update devtools extension
+* Update README and example image
+
 ## 4.18.2
 
 * fix: Correctly apply gradient border to `Button` ([#1389](https://github.com/bdlukaa/fluent_ui/pull/1389))
