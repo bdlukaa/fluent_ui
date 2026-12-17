@@ -8,7 +8,7 @@ A Flutter library for building Windows-style applications using Microsoft's Flue
 
 `fluent_ui` provides widgets inspired by [WinUI](https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/), including navigation, dialogs, menus, form controls, and window surfaces. It is built with Flutter and can be used on platforms other than Windows.
 
-[**Live demo**](https://bdlukaa.github.io/fluent_ui/) · [**pub.dev**](https://pub.dev/packages/fluent_ui) · [**Example source**](example/)
+[**Live demo**](https://bdlukaa.github.io/fluent_ui/) · [**pub.dev**](https://pub.dev/packages/fluent_ui) · [**Example source**](https://github.com/bdlukaa/fluent_ui/tree/master/example)
 
 ![fluent_ui example app](images/example-showcase.png)
 

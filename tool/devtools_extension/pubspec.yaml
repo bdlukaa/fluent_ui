@@ -8,7 +8,7 @@ environment:
   flutter: '>=3.32.0'
 
 dependencies:
-  devtools_extensions: ^0.5.1
+  devtools_extensions: ^0.6.0
   fluent_ui:
     path: ../..
   flutter:
