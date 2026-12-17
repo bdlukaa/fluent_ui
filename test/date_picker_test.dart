@@ -140,4 +140,36 @@ void main() {
     expect(find.text('2019'), findsNothing);
     expect(find.text('2021'), findsNothing);
   });
+
+  group('DatePicker keeps a valid date when the year changes', () {
+    for (final (name, selected, year, expected) in [
+      ('Feb 29', DateTime(2024, 2, 29), 2023, DateTime(2023, 2, 28)),
+      ('before startDate', DateTime(2021, 3, 5), 2020, DateTime(2020, 6, 5)),
+      ('after endDate', DateTime(2025, 10, 31), 2026, DateTime(2026, 9, 30)),
+      ('valid', DateTime(2022, 7, 15), 2023, DateTime(2023, 7, 15)),
+    ]) {
+      testWidgets(name, (tester) async {
+        DateTime? changedDate;
+        await tester.pumpWidget(
+          wrapApp(
+            child: DatePicker(
+              selected: selected,
+              onChanged: (date) => changedDate = date,
+              startDate: DateTime(2020, 6),
+              endDate: DateTime(2026, 9),
+            ),
+          ),
+        );
+
+        await tester.tap(find.byType(DatePicker));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('$year'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byIcon(FluentIcons.check_mark));
+        await tester.pumpAndSettle();
+
+        expect(changedDate, expected);
+      });
+    }
+  });
 }
