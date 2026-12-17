@@ -60,106 +60,110 @@ class _CodeSnippetCardState extends State<CodeSnippetCard>
                 ),
               ),
             ),
-            Expander(
-              initiallyExpanded: widget.initiallyOpen,
-              key: expanderKey,
-              onStateChanged: (final state) {
-                // this is done because [onStateChanges] is called while the [Expander]
-                // is updating. By using this, we schedule the rebuilt of this widget
-                // to the next frame
-                WidgetsBinding.instance.addPostFrameCallback((final timeStamp) {
-                  if (mounted) setState(() => isOpen = state);
-                });
-              },
-              trailing: isOpen
-                  ? Container(
-                      margin: const EdgeInsetsDirectional.symmetric(
-                        vertical: 4,
-                      ),
-                      constraints: const BoxConstraints(
-                        minWidth: 80,
-                        minHeight: 32,
-                      ),
-                      child: Button(
-                        style: ButtonStyle(
-                          backgroundColor: isCopying
-                              ? WidgetStatePropertyAll(
-                                  theme.accentColor.defaultBrushFor(
-                                    theme.brightness,
-                                  ),
-                                )
-                              : null,
-                        ),
-                        child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 200),
-                          child: isCopying
-                              ? Icon(
-                                  WindowsIcons.check_mark,
-                                  color: theme
-                                      .resources
-                                      .textOnAccentFillColorPrimary,
-                                  size: 18,
-                                )
-                              : const Row(
-                                  children: [
-                                    WindowsIcon(WindowsIcons.copy),
-                                    SizedBox(width: 6),
-                                    Text('Copy'),
-                                  ],
-                                ),
-                        ),
-                        onPressed: () {
-                          Clipboard.setData(
-                            ClipboardData(text: widget.codeSnippet),
-                          );
-                          setState(() => isCopying = true);
-                          Future<void>.delayed(
-                            const Duration(milliseconds: 1500),
-                            () {
-                              isCopying = false;
-                              if (mounted) setState(() {});
-                            },
-                          );
-                        },
-                      ),
-                    )
-                  : null,
-              header: widget.header ?? const Text('Source code'),
-              headerShape: (final open) {
-                return const RoundedRectangleBorder();
-              },
-              content: ClipRRect(
-                borderRadius: const BorderRadius.vertical(
-                  bottom: Radius.circular(6),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 8,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Column(
-                      spacing: 4,
-                      children: [
-                        const Text('Dart'),
-                        Container(
-                          height: 3,
-                          width: 10,
-                          decoration: BoxDecoration(
-                            color: theme.accentColor.defaultBrushFor(
-                              theme.brightness,
-                            ),
-                            borderRadius: BorderRadius.circular(100),
+            Builder(
+              builder: (context) {
+                return Expander(
+                  initiallyExpanded: widget.initiallyOpen,
+                  key: expanderKey,
+                  onStateChanged: (final state) {
+                    // this is done because [onStateChanges] is called while the [Expander]
+                    // is updating. By using this, we schedule the rebuilt of this widget
+                    // to the next frame
+                    WidgetsBinding.instance.addPostFrameCallback((final timeStamp) {
+                      if (mounted) setState(() => isOpen = state);
+                    });
+                  },
+                  trailing: isOpen
+                      ? Container(
+                          margin: const EdgeInsetsDirectional.symmetric(
+                            vertical: 4,
                           ),
+                          constraints: const BoxConstraints(
+                            minWidth: 80,
+                            minHeight: 32,
+                          ),
+                          child: Button(
+                            style: ButtonStyle(
+                              backgroundColor: isCopying
+                                  ? WidgetStatePropertyAll(
+                                      theme.accentColor.defaultBrushFor(
+                                        theme.brightness,
+                                      ),
+                                    )
+                                  : null,
+                            ),
+                            child: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 200),
+                              child: isCopying
+                                  ? Icon(
+                                      WindowsIcons.check_mark,
+                                      color: theme
+                                          .resources
+                                          .textOnAccentFillColorPrimary,
+                                      size: 18,
+                                    )
+                                  : const Row(
+                                      children: [
+                                        WindowsIcon(WindowsIcons.copy),
+                                        SizedBox(width: 6),
+                                        Text('Copy'),
+                                      ],
+                                    ),
+                            ),
+                            onPressed: () {
+                              Clipboard.setData(
+                                ClipboardData(text: widget.codeSnippet),
+                              );
+                              setState(() => isCopying = true);
+                              Future<void>.delayed(
+                                const Duration(milliseconds: 1500),
+                                () {
+                                  isCopying = false;
+                                  if (mounted) setState(() {});
+                                },
+                              );
+                            },
+                          ),
+                        )
+                      : null,
+                  header: widget.header ?? const Text('Source code'),
+                  headerShape: (final open) {
+                    return const RoundedRectangleBorder();
+                  },
+                  content: ClipRRect(
+                    borderRadius: const BorderRadius.vertical(
+                      bottom: Radius.circular(6),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 8,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Column(
+                          spacing: 4,
+                          children: [
+                            const Text('Dart'),
+                            Container(
+                              height: 3,
+                              width: 10,
+                              decoration: BoxDecoration(
+                                color: theme.accentColor.defaultBrushFor(
+                                  theme.brightness,
+                                ),
+                                borderRadius: BorderRadius.circular(100),
+                              ),
+                            ),
+                          ],
+                        ),
+                        _SyntaxView(
+                          code: widget.codeSnippet.trim(),
+                          syntaxTheme: getSyntaxTheme(theme),
                         ),
                       ],
                     ),
-                    _SyntaxView(
-                      code: widget.codeSnippet.trim(),
-                      syntaxTheme: getSyntaxTheme(theme),
-                    ),
-                  ],
-                ),
-              ),
+                  ),
+                );
+              },
             ),
           ],
         ),

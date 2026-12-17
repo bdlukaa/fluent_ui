@@ -26,8 +26,6 @@ class _ButtonPageState extends State<ButtonPage> with PageMixin {
   bool toggleState = false;
   bool splitButtonDisabled = false;
   bool splitButtonState = false;
-  bool radioButtonDisabled = false;
-  int radioButtonSelected = -1;
 
   AccentColor splitButtonColor = Colors.red;
 
@@ -454,15 +452,6 @@ splitButtonKey.currentState?.showFlyout<void>();
                 content: const Text('Disabled'),
               ),
             ],
-          ),
-        ),
-        subtitle(content: const Text('RadioButton')),
-        description(
-          content: const Text(
-            'Radio buttons, also called option buttons, let users select one option '
-            'from a collection of two or more mutually exclusive, but related, '
-            'options. Radio buttons are always used in groups, and each option is '
-            'represented by one radio button in the group.',
           ),
         ),
       ],

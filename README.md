@@ -1,176 +1,133 @@
-<div align="center">
-  <h1>fluent_ui</h1>
-  <div>
-    <a title="pub.dev" href="https://pub.dartlang.org/packages/fluent_ui" >
-      <img src="https://img.shields.io/pub/v/fluent_ui.svg?style=flat-square&include_prereleases&color=dc143c" />
-    </a>
-    <a title="GitHub License" href="https://github.com/bdlukaa/fluent_ui/blob/master/LICENSE">
-      <img src="https://img.shields.io/github/license/bdlukaa/fluent_ui?style=flat-square&color=f12253" />
-    </a>
-  </div>
-  <div>
-    <a title="Discord" href="https://discord.gg/674gpDQUVq">
-      <img src="https://img.shields.io/discord/809528329337962516?style=flat-square&label=discord&color=7289da&logo=discord&logoColor=white" />
-    </a>
-  </div>
-  <br/>
-  <p>
-  Design beautiful native Windows apps using Flutter
-  </p>
+# fluent_ui
 
-  <p>
-  Unofficial implementation of Windows UI for <a href="https://flutter.dev">Flutter</a>. It's written based on the <a href="https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/">official documentation</a>.
-  </p>
-  <h3>
-  Read the <a href="https://bdlukaa.github.io/fluent_ui/">documentation</a>
-  </h3>
-</div>
+[![pub.dev](https://img.shields.io/pub/v/fluent_ui.svg)](https://pub.dev/packages/fluent_ui)
+[![License](https://img.shields.io/github/license/bdlukaa/fluent_ui)](LICENSE)
+[![Discord](https://img.shields.io/discord/809528329337962516?label=Discord)](https://discord.gg/674gpDQUVq)
 
-## Motivation and maintenance
+A Flutter library for building Windows-style applications using Microsoft's Fluent Design language.
 
-Since Flutter has stable Windows support, it's necessary to have support to its UI guidelines to build apps with fidelity, the same way it has support for Material and Cupertino.
-See [this](https://github.com/flutter/flutter/issues/46481) for more info on the offical fluent ui support
+`fluent_ui` provides widgets inspired by [WinUI](https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/), including navigation, dialogs, menus, form controls, and window surfaces. It is built with Flutter and can be used on platforms other than Windows.
 
-See also:
+[**Live demo**](https://bdlukaa.github.io/fluent_ui/) · [**pub.dev**](https://pub.dev/packages/fluent_ui) · [**Example source**](example/)
 
-- [Material UI for Flutter](https://docs.flutter.dev/ui/widgets/material)
-- [Cupertino UI for Flutter](https://docs.flutter.dev/ui/widgets/cupertino)
-- [MacOS UI for Flutter](https://github.com/GroovinChip/macos_ui)
+![fluent_ui example app](images/example-showcase.png)
 
----
+The live demo runs the example app in your browser. You can explore the available controls, switch between light and dark themes, and try different appearance settings.
 
-This is an open-source package, which means that anyone can contribute to it. However, I, [bdlukaa](https://github.com/bdlukaa), am the only one actively maintaining it, so it may take some time to review and merge pull requests. If you want to support the project, you can [sponsor me](https://github.com/sponsors/bdlukaa/).
+## Getting started
 
-## Installation
+Add the package to your project:
 
-Add the package to your dependencies:
-
-```yaml
-dependencies:
-  fluent_ui: ^4.17.0
+```sh
+flutter pub add fluent_ui
 ```
 
-<p align="center">OR</p>
-
-```yaml
-dependencies:
-  fluent_ui:
-    git: https://github.com/bdlukaa/fluent_ui.git
-```
-
-Finally, run `dart pub get` to download the package.
-
-Projects using this library should use the stable channel of Flutter
-
-## DevTools icon browser
-
-`fluent_ui` includes a **Fluent UI** DevTools extension for browsing the
-`FluentIcons` and `WindowsIcons` catalogs. Open DevTools from a project that
-depends on `fluent_ui`, select the **Fluent UI** tab, and enable the extension
-when DevTools prompts you. Search supports partial names and ignores spaces,
-hyphens, and underscores. Select an icon to inspect it, then click it to copy
-its Dart identifier or copy the usage snippet from the preview.
-
----
-
-### Accent color
-
-Common controls use an accent color to convey state information. [Learn more](https://docs.microsoft.com/en-us/windows/uwp/design/style/color#accent-color).
-
-By default, the accent color is `Colors.blue`. However, you can also customize your app's accent color to reflect your brand:
+Then use `FluentApp` instead of `MaterialApp`:
 
 ```dart
-FluentThemeData(
-  accentColor: Colors.blue,
+import 'package:fluent_ui/fluent_ui.dart';
+
+void main() {
+  runApp(const MyApp());
+}
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return FluentApp(
+      title: 'My App',
+      theme: FluentThemeData(
+        accentColor: Colors.blue,
+      ),
+      home: const MyHomePage(),
+    );
+  }
+}
+
+class MyHomePage extends StatelessWidget {
+  const MyHomePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ScaffoldPage(
+      header: const PageHeader(
+        title: Text('Hello, Windows!'),
+      ),
+      content: Center(
+        child: FilledButton(
+          onPressed: () {},
+          child: const Text('Get started'),
+        ),
+      ),
+    );
+  }
+}
+```
+
+For more examples, browse the [example app](example/lib/) or try the [live demo](https://bdlukaa.github.io/fluent_ui/).
+
+## Theming
+
+You can customize the accent color, brightness, and other appearance settings with `FluentThemeData`.
+
+```dart
+FluentApp(
+  theme: FluentThemeData(
+    brightness: Brightness.light,
+    accentColor: Colors.green,
+  ),
+  darkTheme: FluentThemeData(
+    brightness: Brightness.dark,
+    accentColor: Colors.green,
+  ),
+  themeMode: ThemeMode.system,
+  home: const MyHomePage(),
 )
 ```
 
-To use the system's accent color, you can use the plugin [system_theme](https://pub.dev/packages/system_theme). It has support for the Android, iOS, Web, MacOS, Windows and Linux (GTK 3+) platforms.
-
-```dart
-import 'package:system_theme/system_theme.dart';
-
-FluentThemeData(
-  accentColor: AccentColor.swatch({
-    'darkest': SystemTheme.accentColor.darkest,
-    'darker': SystemTheme.accentColor.darker,
-    'dark': SystemTheme.accentColor.dark,
-    'normal': SystemTheme.accentColor.accent,
-    'light': SystemTheme.accentColor.light,
-    'lighter': SystemTheme.accentColor.lighter,
-    'lightest': SystemTheme.accentColor.lightest,
-  }),
-)
-```
+To use the system accent color, see [system_theme](https://pub.dev/packages/system_theme).
 
 ## Localization
 
-FluentUI widgets currently supports out-of-the-box an wide number of languages, including:
+`fluent_ui` includes translations for built-in widget labels, tooltips, and other interface text.
 
-- Amharic(@codekarmainme)
-- Arabic (@dmakwt)
-- Bahasa Indonesia (@ekasetiawans)
-- Belarusian (@superkeka)
-- Czech (@morning4coffe-dev)
-- Croatian (@ZeroMolecule)
-- Dutch (@h3x4d3c1m4l)
-- English
-- French (@WinXaito)
-- German (@larsb24)
-- Greek (@pana-g)
-- Hebrew (@yehudakremer)
-- Hindi (@alexmercerind)
-- Hungarian (@RedyAu)
-- Italian (@patricknicolosi)
-- Japanese (@chari8)
-- Korean (@dubh3)
-- Malay (@jonsaw)
-- Nepali (@larence-cres)
-- Persian (@xmine64)
-- Polish (@madik7)
-- Portuguese (@bdlukaa)
-- Romanian (@antoniocranga)
-- Russian (@raitonoberu)
-- Simplified Chinese (@zacksleo, @rk0cc)
-- Tagalog (@Yivan000)
-- Tamil (@sarankumar-ns)
-- Traditional Chinese (@zacksleo, @rk0cc)
-- Thai (@lines-of-codes)
-- Turkish (@timurturbil)
-- Spanish (@henry2man)
-- Ukranian (@vadimbarda)
-- Urdu (@sherazahmad720)
-- Uzbek (@bobobekturdiyev)
+`FluentApp` automatically registers the library's localization delegate and supports the locales defined by `FluentLocalizations.supportedLocales`. You can also set a locale explicitly:
 
-If a language is not supported, your app may crash. You can [add support for a new language](#contributing-new-localizations) or use a supported language. [Learn more](https://github.com/bdlukaa/fluent_ui/issues/371)
+```dart
+FluentApp(
+  locale: const Locale('pt'),
+  home: const MyHomePage(),
+)
+```
 
-## Contribution
+See the [available translations](lib/l10n/) for the current list of languages.
 
-Feel free to [file an issue](https://github.com/bdlukaa/fluent_ui/issues/new) if you find a problem or [make pull requests](https://github.com/bdlukaa/fluent_ui/pulls).
+If your application needs a locale that the library does not support, you may need to add a translation to avoid missing localization errors. See [issue #371](https://github.com/bdlukaa/fluent_ui/issues/371).
 
-All contributions are welcome :)
+### Contributing translations
 
-### Contributing new localizations
+Translations are maintained as ARB files in [`lib/l10n`](lib/l10n/).
 
-In [PR#216](https://github.com/bdlukaa/fluent_ui/pull/216) we added support for new localizations in FluentUI Widgets.
+To add a language:
 
-If you want to contribute adding new localizations please follow this steps:
+1. Fork the repository.
+2. Copy [`intl_en.arb`](lib/l10n/intl_en.arb) to a new file named `intl_<locale>.arb`, using the appropriate language code.
+3. Update the `@@locale` field and translate the messages. Keep the original message keys and placeholders.
+4. Run `flutter gen-l10n` from the repository root to regenerate the localization files.
+5. Open a pull request with your changes.
 
-- [Fork the repo](https://github.com/bdlukaa/fluent_ui/fork)
-- Copy `lib/l10n/intl_en.arb` file into `lib/l10n` folder with a new language code, following [this list of ISO 859-1 codes](https://en.wikipedia.org/wiki/List_of_ISO_639-1_codes)
-- Update the contents in the newly created file. Specially, please update the `@locale` value with the corresponding ISO code.
-- Run your project and code generation will take place or run command `flutter gen-l10n`
-- When you're done, [make a new pull request](https://github.com/bdlukaa/fluent_ui/pulls)
+You can also update an existing translation by editing its ARB file and regenerating the localization files.
 
-More about [Localization in the Flutter Official Documentation](https://docs.flutter.dev/development/accessibility-and-localization/internationalization)
+See [Flutter's internationalization guide](https://docs.flutter.dev/ui/accessibility-and-internationalization/internationalization) for more information about ARB files and localization.
 
-### Acknowledgements
+## Contributing
 
-Irrespective of order, thanks to all the people below for contributing with the project. It means a lot to me :)
+Bug reports, fixes, and new controls are welcome.
 
-- [@HrX03](https://github.com/HrX03) for the `Acrylic`, `FluentIcons` generator and `_FluentTextSelectionControls` implementation.
-- [@raitonubero](https://github.com/raitonoberu) `ProgressBar` and `ProgressRing` implementation
-- [@alexmercerind](https://github.com/alexmercerind) for the [flutter_acrylic](https://github.com/alexmercerind/flutter_acrylic) plugin, used on the example app
-- [@leanflutter](https://github.com/leanflutter) for the [window_manager](https://github.com/leanflutter/window_manager) plugin, used on the example app.
-- [@henry2man](https://github.com/henry2man) for the [localization support](https://github.com/bdlukaa/fluent_ui/pull/216)
-- [@klondikedragon](https://github.com/klondikedragon) for [`CommandBar` implementation](https://github.com/bdlukaa/fluent_ui/pull/232)
+If you find an issue, check the [existing issues](https://github.com/bdlukaa/fluent_ui/issues) before opening a new one. Pull requests can be submitted [here](https://github.com/bdlukaa/fluent_ui/pulls).
+
+The goal of the project is to follow native Windows UI behavior as closely as Flutter allows. When working on a control, Microsoft's [WinUI documentation](https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/) and [WinUI source](https://github.com/microsoft/microsoft-ui-xaml) are useful references.
+
+I'm currently the primary maintainer, so reviews and releases may take some time. If you'd like to support the work, you can [sponsor me on GitHub](https://github.com/sponsors/bdlukaa/).

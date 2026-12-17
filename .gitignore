@@ -80,3 +80,5 @@ build/
 .fvm/
 example/pubspec.lock
 pubspec.lock
+
+.DS_Store

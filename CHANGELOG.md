@@ -1,4 +1,4 @@
-## [next]
+## 4.18.2
 
 * fix: Correctly apply gradient border to `Button` ([#1389](https://github.com/bdlukaa/fluent_ui/pull/1389))
 * feat: Add `TreeView.expandIconBuilder` to customize the expand/collapse chevron on Tree View Items ([#1381](https://github.com/bdlukaa/fluent_ui/issues/1381))
