@@ -2,6 +2,7 @@
 
 * fix: Correctly display the new suggestions when `AutoSuggestBox.items` changes. ([#1397](https://github.com/bdlukaa/fluent_ui/pull/1397))
 * fix: `DatePicker` keeps a valid date when the year changes and stays within the months allowed by `startDate` and `endDate` ([#1396](https://github.com/bdlukaa/fluent_ui/pull/1396))
+* fix: `CalendarView` shows every day up to `displayDateEnd`, scrolls through the whole display range and opens the right year from the year view ([#1398](https://github.com/bdlukaa/fluent_ui/pull/1398))
 
 ## 4.18.2+1
 

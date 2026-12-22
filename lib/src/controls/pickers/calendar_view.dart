@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
@@ -869,6 +871,14 @@ class CalendarViewState extends State<CalendarView> {
     return -swappedBuilderIndex - 1;
   }
 
+  /// The number of calendar days from [from] to [to], negative if [to] is
+  /// before [from]. Time of day and daylight saving time are ignored.
+  int _daysBetween(DateTime from, DateTime to) => DateTime.utc(
+    to.year,
+    to.month,
+    to.day,
+  ).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
+
   Widget _buildMonthView() {
     return Column(
       key: const ValueKey('month_view'),
@@ -898,14 +908,19 @@ class CalendarViewState extends State<CalendarView> {
                 mainAxisExtent: _rowHeight,
               );
 
-              final firstMonth = widget.displayDateStart?.month ?? 1;
-              final reverseGridMonthCount =
-                  (_anchorMonth.year - _minDisplayedYear) * 12 -
-                  firstMonth +
-                  _anchorMonth.month;
+              // The first and the last day the grid can show. Days outside of
+              // the display range are left blank by the delegates below.
+              final firstDay =
+                  widget.displayDateStart ?? DateTime(_minDisplayedYear);
+              final lastDay =
+                  widget.displayDateEnd ?? DateTime(_maxDisplayedYear);
+              final gridStart = _anchorMonth.addDays(-offset);
+
+              // Every grid item is a day. The reverse grid mirrors the days of
+              // each week, so it can only have complete weeks.
               final reverseGridCount =
-                  reverseGridMonthCount *
-                  4; // Assuming each month have 04 weeks
+                  (math.max(0, _daysBetween(firstDay, gridStart)) / 7).ceil() *
+                  7;
               final reverseGrid = SliverGrid(
                 gridDelegate: gridDelegate,
                 delegate: SliverChildBuilderDelegate((context, index) {
@@ -925,13 +940,10 @@ class CalendarViewState extends State<CalendarView> {
                 }, childCount: reverseGridCount),
               );
 
-              final lastMonth = widget.displayDateEnd?.month ?? 12;
-              final forwardGridMonthCount =
-                  (_maxDisplayedYear - _anchorMonth.year) * 12 +
-                  lastMonth -
-                  _anchorMonth.month +
-                  1;
-              final forwardGridCount = forwardGridMonthCount * 4 + 1;
+              final forwardGridCount = math.max(
+                0,
+                _daysBetween(gridStart, lastDay) + 1,
+              );
               final forwardGrid = SliverGrid(
                 key: forwardListKey,
                 gridDelegate: gridDelegate,
@@ -994,7 +1006,7 @@ class CalendarViewState extends State<CalendarView> {
                 gridDelegate: gridDelegate,
                 delegate: SliverChildBuilderDelegate((context, index) {
                   final nIndex = _getNegativeIndex(index, 4);
-                  final year = _anchorMonth.year - 1 + (nIndex ~/ 13);
+                  final year = _anchorMonth.year + (nIndex / 12).floor();
                   final monthNumber = (nIndex % 12) + 1;
 
                   final isMonthVisible =
