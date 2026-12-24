@@ -1,5 +1,8 @@
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 /// The opacity of the item being dragged.
@@ -20,6 +23,19 @@ const _kReorderTargetScale = 0.95;
 /// The duration of the transition between the idle and the reordering visuals.
 const _kReorderAnimationDuration = Duration(milliseconds: 240);
 
+/// How fast a list scrolls when an item is dragged near its edges.
+///
+/// Matches the default of [SliverReorderableList].
+const _kAutoScrollVelocityScalar = 50.0;
+
+/// Signature for when an item is moved from a [ReorderableListView] to another.
+///
+/// `source` is the [Widget.key] of the list the item comes from. `oldIndex` is
+/// the index of the item in that list, and `newIndex` is the index at which it
+/// must be inserted in the list that receives it.
+typedef ReorderableListItemReceivedCallback =
+    void Function(Key? source, int oldIndex, int newIndex);
+
 /// A Windows-styled list whose items can be reordered by the user.
 ///
 /// While an item is dragged, it becomes translucent and the other items are
@@ -35,6 +51,8 @@ const _kReorderAnimationDuration = Duration(milliseconds: 240);
 ///
 /// Every item must have a unique [Widget.key]. The state of an item, including
 /// its focus, is preserved when it is moved.
+///
+/// Dropping an item outside of the list leaves the item where it was.
 ///
 /// {@tool snippet}
 /// This example shows a list of contacts that can be reordered:
@@ -60,10 +78,48 @@ const _kReorderAnimationDuration = Duration(milliseconds: 240);
 /// ```
 /// {@end-tool}
 ///
+/// ## Moving items between lists
+///
+/// Lists with the same [group] can exchange items by dragging them from one
+/// list to another. The list that receives the item calls its
+/// [onItemReceived], which must update both lists.
+///
+/// The keys of the items must be unique among all the lists of the [group]. A
+/// list only accepts items over the area it occupies, so give a size to the
+/// lists that can be empty.
+///
+/// {@tool snippet}
+/// This example shows how to receive an item from another list:
+///
+/// ```dart
+/// ReorderableListView.builder(
+///   group: 'contacts',
+///   itemCount: favorites.length,
+///   onReorderItem: (oldIndex, newIndex) {
+///     setState(() {
+///       favorites.insert(newIndex, favorites.removeAt(oldIndex));
+///     });
+///   },
+///   onItemReceived: (source, oldIndex, newIndex) {
+///     setState(() {
+///       favorites.insert(newIndex, contacts.removeAt(oldIndex));
+///     });
+///   },
+///   itemBuilder: (context, index) {
+///     return ListTile(
+///       key: ValueKey(favorites[index]),
+///       title: Text(favorites[index]),
+///       onPressed: () {},
+///     );
+///   },
+/// )
+/// ```
+/// {@end-tool}
+///
 /// See also:
 ///
 ///  * [ListTile], a Windows-styled tile usually used as an item of a list.
-///  * [ReorderableList], the unstyled list this widget is built upon.
+///  * [ReorderableList], an unstyled list whose items can be reordered.
 ///  * <https://learn.microsoft.com/en-us/windows/apps/design/controls/listview-and-gridview>
 class ReorderableListView extends StatefulWidget {
   /// Creates a Windows-styled reorderable list from a list of [children].
@@ -75,6 +131,8 @@ class ReorderableListView extends StatefulWidget {
     super.key,
     this.onReorderStart,
     this.onReorderEnd,
+    this.group,
+    this.onItemReceived,
     this.buildDefaultDragHandles = true,
     this.padding,
     this.scrollDirection = Axis.vertical,
@@ -96,6 +154,8 @@ class ReorderableListView extends StatefulWidget {
     super.key,
     this.onReorderStart,
     this.onReorderEnd,
+    this.group,
+    this.onItemReceived,
     this.buildDefaultDragHandles = true,
     this.padding,
     this.scrollDirection = Axis.vertical,
@@ -125,15 +185,34 @@ class ReorderableListView extends StatefulWidget {
   /// This is not called when the item is moved with the keyboard.
   final ValueChanged<int>? onReorderStart;
 
-  /// Called when the dragged item is dropped.
+  /// Called with the new index of the dragged item when it is dropped in this
+  /// list, even if its position did not change.
   ///
-  /// The index is the position in which the item is inserted, before the item
-  /// is removed from its original position. Use [onReorderItem] to update the
-  /// items.
+  /// Use [onReorderItem] to update the items.
   ///
-  /// This is not called when the drag is canceled nor when the item is moved
-  /// with the keyboard.
+  /// This is not called when the drag is canceled, when the item is moved to
+  /// another list, nor when it is moved with the keyboard.
   final ValueChanged<int>? onReorderEnd;
+
+  /// Identifies the lists that can exchange items.
+  ///
+  /// Items can be dragged between the lists whose groups are equal. If null,
+  /// the items can not leave this list, and it does not accept other items.
+  ///
+  /// See also:
+  ///
+  ///  * [onItemReceived], which must be set for the list to accept items.
+  final Object? group;
+
+  /// Called when an item of another list of the same [group] is dropped in this
+  /// list.
+  ///
+  /// The item must be removed from the source list and inserted in this list,
+  /// preferably in the same frame, so that its state is preserved.
+  ///
+  /// If null, this list does not accept items from other lists, but its items
+  /// can still be moved to them.
+  final ReorderableListItemReceivedCallback? onItemReceived;
 
   /// Whether the whole item can be used to drag it.
   ///
@@ -173,6 +252,7 @@ class ReorderableListView extends StatefulWidget {
     super.debugFillProperties(properties);
     properties
       ..add(IntProperty('itemCount', itemCount))
+      ..add(DiagnosticsProperty('group', group, defaultValue: null))
       ..add(
         FlagProperty(
           'buildDefaultDragHandles',
@@ -211,47 +291,309 @@ class ReorderableListView extends StatefulWidget {
   }
 }
 
-class _ReorderableListViewState extends State<ReorderableListView> {
-  /// The index of the item being dragged, or null if there is none.
+class _ReorderableListViewState extends State<ReorderableListView>
+    with TickerProviderStateMixin {
+  final _sliverKey = GlobalKey<_ReorderableSliverState>();
+
+  /// The index of the item of this list being dragged, or null if there is
+  /// none. Drives the visuals of the items.
   final _dragIndex = ValueNotifier<int?>(null);
+
+  /// The space opened between the items for the dragged item, or null if no
+  /// item is dragged over this list.
+  final _gap = ValueNotifier<_Gap?>(null);
+
+  /// Whether the items slide when [_gap] changes.
+  ///
+  /// This is false when the drag ends, because the items are already at the
+  /// position in which they are going to be laid out.
+  bool _animateGap = false;
+
+  /// The visible items, by index.
+  final _items = <int, _ReorderableItemState>{};
+
+  /// The drag of an item of this list, or of an item over this list.
+  _ReorderDrag? _drag;
+
+  MultiDragGestureRecognizer? _recognizer;
+  int? _recognizerPointer;
+
+  EdgeDraggingAutoScroller? _autoScroller;
+
+  @override
+  void didUpdateWidget(ReorderableListView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final drag = _drag;
+    if (drag != null &&
+        drag.source == this &&
+        oldWidget.itemCount != widget.itemCount) {
+      // The indexes of the drag are no longer valid. The overlay can not be
+      // updated while the tree is being built.
+      WidgetsBinding.instance.addPostFrameCallback((_) => drag.cancel());
+    }
+  }
 
   @override
   void dispose() {
+    _drag?._handleListDisposed(this);
+    _autoScroller?.stopAutoScroll();
+    _recognizer?.dispose();
     _dragIndex.dispose();
+    _gap.dispose();
     super.dispose();
   }
 
-  void _handleReorderStart(int index) {
+  RenderBox get _box => context.findRenderObject()! as RenderBox;
+
+  ScrollableState get _scrollable => Scrollable.of(_sliverKey.currentContext!);
+
+  AxisDirection get _axisDirection => _scrollable.axisDirection;
+
+  /// Whether [item] can be dropped in this list.
+  bool _accepts(_ReorderDrag drag) {
+    return drag.source == this ||
+        (widget.group != null &&
+            widget.group == drag.source.widget.group &&
+            widget.onItemReceived != null);
+  }
+
+  /// Identifies the item regardless of its index and, if this list belongs to
+  /// a group, of its list.
+  Key _contentKey(Key itemKey) =>
+      _ItemContentKey(itemKey, widget.group ?? this);
+
+  void _startItemDrag(
+    int index,
+    PointerDownEvent event,
+    MultiDragGestureRecognizer recognizer,
+  ) {
+    final drag = _drag;
+    // Drag handles can be nested. The innermost one, which is notified first,
+    // handles the pointer.
+    if (_recognizerPointer == event.pointer || drag != null) {
+      recognizer.dispose();
+      // The next drag starts from the updated list.
+      if (drag != null && drag.isSettling) drag.complete();
+      return;
+    }
+
+    _recognizer?.dispose();
+    _recognizerPointer = event.pointer;
+    _recognizer = recognizer
+      ..onStart = ((position) => _handleDragStart(index, position))
+      ..addPointer(event);
+  }
+
+  Drag? _handleDragStart(int index, Offset position) {
+    final item = _items[index];
+    if (!mounted || _drag != null || item == null) return null;
+
+    final drag = _ReorderDrag(source: this, item: item, position: position);
+    _drag = drag;
     _dragIndex.value = index;
+    drag.start();
     widget.onReorderStart?.call(index);
+    return drag;
   }
 
-  void _handleReorderEnd(int index) {
-    _dragIndex.value = null;
-    widget.onReorderEnd?.call(index);
+  /// Opens a gap for [drag] at [index].
+  void _updateGap(_ReorderDrag drag, int index) {
+    final isEntering = _drag != drag;
+    _animateGap = true;
+    _drag = drag;
+    _gap.value = (
+      from: drag.source == this ? drag.index : null,
+      to: index,
+      extent: drag.extentAlong(widget.scrollDirection),
+    );
+    // Makes room for the item at the end of the list.
+    if (isEntering && drag.source != this) setState(() {});
   }
 
-  void _handleProxyRemoved() {
-    if (mounted) _dragIndex.value = null;
+  /// Closes the gap opened for an item of another list.
+  void _handleDragLeave() {
+    _stopAutoScroll();
+    setState(() {
+      _animateGap = true;
+      _drag = null;
+      _gap.value = null;
+    });
+  }
+
+  void _handleDragFinished() {
+    _stopAutoScroll();
+    setState(() {
+      _animateGap = false;
+      _drag = null;
+      _gap.value = null;
+      _dragIndex.value = null;
+    });
+  }
+
+  void _stopAutoScroll() {
+    _autoScroller?.stopAutoScroll();
+    _autoScroller = null;
+  }
+
+  /// Scrolls the list if the item is dragged near its edges.
+  void _autoScrollIfNecessary(_ReorderDrag drag) {
+    final scrollable = _scrollable;
+    if (_autoScroller?.scrollable != scrollable) {
+      _stopAutoScroll();
+      _autoScroller = EdgeDraggingAutoScroller(
+        scrollable,
+        velocityScalar: _kAutoScrollVelocityScalar,
+        onScrollViewScrolled: () {
+          if (_drag == drag && !drag.isSettling) drag.updateTarget();
+        },
+      );
+    }
+
+    // The item can be larger than this list if it comes from another one.
+    final isVertical = widget.scrollDirection == Axis.vertical;
+    final viewportExtent = isVertical ? _box.size.height : _box.size.width;
+    final extent = clampDouble(
+      drag.extentAlong(widget.scrollDirection),
+      0,
+      viewportExtent / 2,
+    );
+    _autoScroller!.startAutoScrollIfNecessary(
+      Rect.fromCenter(
+        center: drag.position,
+        width: isVertical ? 0 : extent,
+        height: isVertical ? extent : 0,
+      ),
+    );
+  }
+
+  /// The distance of the leading edge of [rect] along the scroll direction.
+  double _leadingEdge(Rect rect) => switch (_axisDirection) {
+    AxisDirection.down => rect.top,
+    AxisDirection.up => -rect.bottom,
+    AxisDirection.right => rect.left,
+    AxisDirection.left => -rect.right,
+  };
+
+  /// The rect of an item relative to this list, regardless of the gap, or null
+  /// if the item is not laid out.
+  Rect? _itemRect(_ReorderableItemState? item) {
+    final box = item?.context.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return null;
+
+    // Items that are kept alive have no position while they are off-screen.
+    RenderObject child = box;
+    var parent = child.parent;
+    while (parent != null && parent is! RenderSliverMultiBoxAdaptor) {
+      child = parent;
+      parent = child.parent;
+    }
+    if (parent is! RenderSliverMultiBoxAdaptor ||
+        !parent.paintsChild(child as RenderBox)) {
+      return null;
+    }
+    return box.localToGlobal(Offset.zero, ancestor: _box) & box.size;
+  }
+
+  /// The items laid out in this list, except for the dragged one, as if the
+  /// dragged item was removed.
+  Iterable<({int index, double start, Rect rect})> _remainingItems(
+    _ReorderDrag drag,
+  ) sync* {
+    final from = drag.source == this ? drag.index : null;
+    final extent = drag.extentAlong(widget.scrollDirection);
+    for (final index in _items.keys.toList()..sort()) {
+      if (index == from || index >= widget.itemCount) continue;
+      final rect = _itemRect(_items[index]);
+      if (rect == null) continue;
+      final isAfter = from != null && index > from;
+      yield (
+        index: isAfter ? index - 1 : index,
+        start: _leadingEdge(rect) - (isAfter ? extent : 0),
+        rect: rect,
+      );
+    }
+  }
+
+  double _extentOf(Rect rect) =>
+      widget.scrollDirection == Axis.vertical ? rect.height : rect.width;
+
+  /// The index in which [drag] would be inserted if it was dropped.
+  int _insertionIndex(_ReorderDrag drag) {
+    final topLeft = _box.globalToLocal(drag.topLeft);
+    final leadingEdge = _leadingEdge(topLeft & drag.size);
+
+    int? lastIndex;
+    for (final (:index, :start, :rect) in _remainingItems(drag)) {
+      if (start + _extentOf(rect) / 2 >= leadingEdge) return index;
+      lastIndex = index;
+    }
+    if (lastIndex != null) return lastIndex + 1;
+    return drag.source == this ? drag.index : 0;
+  }
+
+  /// The global position of the gap at [index], or null if it is not visible.
+  Offset? _gapPosition(_ReorderDrag drag, int index) {
+    final extent = drag.extentAlong(widget.scrollDirection);
+    // The dragged item leaves its space empty, and so does the end of the list
+    // it is dragged over.
+    final placeholderIndex = drag.source == this
+        ? drag.index
+        : widget.itemCount;
+
+    double? start;
+    Rect? reference;
+    if (index == placeholderIndex) {
+      reference = _itemRect(_items[placeholderIndex]);
+      if (reference != null) start = _leadingEdge(reference);
+    }
+    if (start == null) {
+      for (final item in _remainingItems(drag)) {
+        if (item.index == index) {
+          start = item.start;
+        } else if (item.index == index - 1) {
+          start = item.start + _extentOf(item.rect);
+        } else {
+          continue;
+        }
+        reference = item.rect;
+        break;
+      }
+    }
+    if (start == null || reference == null) return null;
+
+    return _box.localToGlobal(switch (_axisDirection) {
+      AxisDirection.down => Offset(reference.left, start),
+      AxisDirection.up => Offset(reference.left, -start - extent),
+      AxisDirection.right => Offset(start, reference.top),
+      AxisDirection.left => Offset(-start - extent, reference.top),
+    });
   }
 
   Widget _buildItem(BuildContext context, int index) {
+    if (index >= widget.itemCount) {
+      return _ReorderableItem(list: this, index: index);
+    }
+
     final item = widget.itemBuilder(context, index);
     assert(
       item.key != null,
       'Every item of a ReorderableListView must have a key.',
     );
 
-    return _ReorderableListViewItem(
-      key: _ReorderableItemKey(item.key!, this),
+    return _ReorderableItem(
+      list: this,
       index: index,
-      itemCount: widget.itemCount,
-      dragIndex: _dragIndex,
-      scrollDirection: widget.scrollDirection,
-      reverse: widget.reverse,
-      draggable: widget.buildDefaultDragHandles,
-      onReorderItem: widget.onReorderItem,
-      child: item,
+      child: _ItemContent(
+        key: _contentKey(item.key!),
+        index: index,
+        itemCount: widget.itemCount,
+        dragIndex: _dragIndex,
+        scrollDirection: widget.scrollDirection,
+        reverse: widget.reverse,
+        draggable: widget.buildDefaultDragHandles,
+        onReorderItem: widget.onReorderItem,
+        child: item,
+      ),
     );
   }
 
@@ -259,81 +601,426 @@ class _ReorderableListViewState extends State<ReorderableListView> {
   Widget build(BuildContext context) {
     assert(debugCheckHasFluentTheme(context));
     assert(debugCheckHasDirectionality(context));
+    assert(debugCheckHasOverlay(context));
 
-    return ReorderableList(
-      itemCount: widget.itemCount,
-      itemBuilder: _buildItem,
-      onReorderItem: widget.onReorderItem,
-      onReorderStart: _handleReorderStart,
-      onReorderEnd: _handleReorderEnd,
-      proxyDecorator: (child, index, animation) {
-        return _DragProxy(onRemoved: _handleProxyRemoved, child: child);
-      },
-      padding: widget.padding,
-      scrollDirection: widget.scrollDirection,
-      reverse: widget.reverse,
-      controller: widget.controller,
-      primary: widget.primary,
-      physics: widget.physics,
-      shrinkWrap: widget.shrinkWrap,
+    final drag = _drag;
+    final hasTrailingGap = drag != null && drag.source != this;
+
+    // Allows a drag to find the list under the pointer.
+    return MetaData(
+      metaData: this,
+      behavior: HitTestBehavior.translucent,
+      child: CustomScrollView(
+        scrollDirection: widget.scrollDirection,
+        reverse: widget.reverse,
+        controller: widget.controller,
+        primary: widget.primary,
+        physics: widget.physics,
+        shrinkWrap: widget.shrinkWrap,
+        slivers: [
+          SliverPadding(
+            padding: widget.padding ?? EdgeInsetsDirectional.zero,
+            sliver: _ReorderableSliver(
+              key: _sliverKey,
+              list: this,
+              itemCount: widget.itemCount + (hasTrailingGap ? 1 : 0),
+              itemBuilder: _buildItem,
+              onReorderItem: widget.onReorderItem,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
-/// Identifies an item regardless of its index.
+/// The space opened in a list for the dragged item.
 ///
-/// [ReorderableList] discards the state of an item when its index changes. A
-/// global key preserves it, both when the item is moved in the list and when it
-/// is moved to the overlay to be dragged.
-@optionalTypeArgs
-class _ReorderableItemKey extends GlobalObjectKey {
-  const _ReorderableItemKey(this.itemKey, this.list) : super(itemKey);
+/// `from` is the index of the dragged item, or null if it belongs to another
+/// list. `to` is the index the item would have if it was dropped.
+typedef _Gap = ({int? from, int to, double extent});
 
-  final Key itemKey;
+/// The sliver that lays out the items.
+///
+/// Extending [SliverReorderableList] allows [ReorderableDragStartListener] and
+/// [ReorderableDelayedDragStartListener] to be used as drag handles. The drag
+/// itself is handled by [_ReorderDrag], because [SliverReorderableList] can
+/// only move an item along its own axis.
+class _ReorderableSliver extends SliverReorderableList {
+  const _ReorderableSliver({
+    required this.list,
+    required super.itemBuilder,
+    required super.itemCount,
+    required super.onReorderItem,
+    super.key,
+  });
+
   final _ReorderableListViewState list;
 
   @override
-  bool operator ==(Object other) {
-    return other is _ReorderableItemKey &&
-        other.itemKey == itemKey &&
-        other.list == list;
+  SliverReorderableListState createState() => _ReorderableSliverState();
+}
+
+class _ReorderableSliverState extends SliverReorderableListState {
+  _ReorderableListViewState get _list => (widget as _ReorderableSliver).list;
+
+  @override
+  void startItemDragReorder({
+    required int index,
+    required PointerDownEvent event,
+    required MultiDragGestureRecognizer recognizer,
+  }) => _list._startItemDrag(index, event, recognizer);
+
+  // The drags are canceled by the list, when needed.
+  @override
+  void cancelReorder() {}
+
+  @override
+  Widget build(BuildContext context) {
+    return SliverList.builder(
+      itemCount: widget.itemCount,
+      itemBuilder: widget.itemBuilder,
+    );
+  }
+}
+
+/// The slot of an item in the list.
+///
+/// Slides the item to open a gap for the dragged item, and leaves an empty
+/// space in the place of the dragged item, which is displayed in the overlay.
+class _ReorderableItem extends StatefulWidget {
+  const _ReorderableItem({required this.list, required this.index, this.child});
+
+  final _ReorderableListViewState list;
+  final int index;
+
+  /// The content of the item, or null if this is the space at the end of a list
+  /// that is about to receive an item.
+  final _ItemContent? child;
+
+  @override
+  State<_ReorderableItem> createState() => _ReorderableItemState();
+}
+
+class _ReorderableItemState extends State<_ReorderableItem> {
+  void _unregister(_ReorderableItem widget) {
+    if (widget.list._items[widget.index] == this) {
+      widget.list._items.remove(widget.index);
+    }
   }
 
   @override
-  int get hashCode => Object.hash(itemKey, list);
-}
-
-/// Wraps the dragged item and reports when it leaves the overlay.
-///
-/// [ReorderableList.onReorderEnd] is not called when the drag is canceled, but
-/// the dragged item is always removed from the overlay.
-class _DragProxy extends StatefulWidget {
-  const _DragProxy({required this.onRemoved, required this.child});
-
-  final VoidCallback onRemoved;
-  final Widget child;
+  void initState() {
+    super.initState();
+    widget.list._items[widget.index] = this;
+  }
 
   @override
-  State<_DragProxy> createState() => _DragProxyState();
-}
+  void didUpdateWidget(_ReorderableItem oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.index != widget.index) _unregister(oldWidget);
+    widget.list._items[widget.index] = this;
+  }
 
-class _DragProxyState extends State<_DragProxy> {
   @override
   void dispose() {
-    final onRemoved = widget.onRemoved;
-    // The items can not be rebuilt while the tree is being finalized.
-    WidgetsBinding.instance.addPostFrameCallback((_) => onRemoved());
+    _unregister(widget);
     super.dispose();
   }
 
+  /// How much the item is shifted, in number of gaps.
+  int _shift(_Gap gap) {
+    final index = widget.index;
+    return switch (gap.from) {
+      null => index >= gap.to ? 1 : 0,
+      final from when index < from && index >= gap.to => 1,
+      final from when index > from && index <= gap.to => -1,
+      _ => 0,
+    };
+  }
+
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) {
+    final list = widget.list;
+    final isVertical = list.widget.scrollDirection == Axis.vertical;
+
+    return ValueListenableBuilder<_Gap?>(
+      valueListenable: list._gap,
+      builder: (context, gap, _) {
+        final child = widget.child;
+        if (gap != null &&
+            (child == null ||
+                gap.from == widget.index ||
+                list._drag?.contentKey == child.key)) {
+          return SizedBox(
+            width: isVertical ? null : gap.extent,
+            height: isVertical ? gap.extent : null,
+          );
+        }
+        if (child == null) return const SizedBox.shrink();
+
+        final isReversed = axisDirectionIsReversed(list._axisDirection);
+        final shift = gap == null ? 0.0 : _shift(gap) * gap.extent;
+        return TweenAnimationBuilder<double>(
+          tween: Tween(end: isReversed ? -shift : shift),
+          duration: list._animateGap
+              ? _kReorderAnimationDuration
+              : Duration.zero,
+          curve: FluentTheme.of(context).animationCurve,
+          builder: (context, offset, child) => Transform.translate(
+            offset: isVertical ? Offset(0, offset) : Offset(offset, 0),
+            child: child,
+          ),
+          child: child,
+        );
+      },
+    );
+  }
 }
 
-/// An item of a [ReorderableListView], with its drag handle, its keyboard
-/// shortcuts and its reordering visuals.
-class _ReorderableListViewItem extends StatefulWidget {
-  const _ReorderableListViewItem({
+/// Identifies the content of an item regardless of its index.
+///
+/// This preserves the state of the item when it is moved in the list, to
+/// another list of the same group, or to the overlay to be dragged.
+@optionalTypeArgs
+class _ItemContentKey extends GlobalObjectKey {
+  const _ItemContentKey(this.itemKey, this.scope) : super(itemKey);
+
+  final Key itemKey;
+
+  /// The group in which [itemKey] is unique, or the list if it has no group.
+  final Object scope;
+
+  @override
+  bool operator ==(Object other) {
+    return other is _ItemContentKey &&
+        other.itemKey == itemKey &&
+        other.scope == scope;
+  }
+
+  @override
+  int get hashCode => Object.hash(itemKey, scope);
+}
+
+/// The drag of an item, from the moment it is picked up until it settles at its
+/// new position.
+class _ReorderDrag extends Drag {
+  _ReorderDrag({
+    required this.source,
+    required _ReorderableItemState item,
+    required this.position,
+  }) : index = item.widget.index,
+       _content = item.widget.child!,
+       _target = source {
+    final box = item.context.findRenderObject()! as RenderBox;
+    size = box.size;
+    _insertIndex = index;
+    _grabOffset = position - box.localToGlobal(Offset.zero);
+    _overlay = Overlay.of(source.context);
+    _themes = InheritedTheme.capture(from: item.context, to: _overlay.context);
+    _textDirection = Directionality.of(item.context);
+  }
+
+  /// The list the item belongs to.
+  final _ReorderableListViewState source;
+
+  /// The index of the item in [source].
+  final int index;
+
+  /// The global position of the pointer.
+  Offset position;
+
+  /// The size of the item.
+  late final Size size;
+
+  final _ItemContent _content;
+  late final Offset _grabOffset;
+  late final OverlayState _overlay;
+  late final CapturedThemes _themes;
+  late final TextDirection _textDirection;
+
+  /// The list in which the item would be dropped, or null if it is outside of
+  /// the lists that accept it.
+  _ReorderableListViewState? _target;
+  late int _insertIndex;
+
+  OverlayEntry? _entry;
+  AnimationController? _settleController;
+  Offset? _settlePosition;
+  bool _finished = false;
+
+  Key? get contentKey => _content.key;
+
+  /// The global position of the item.
+  Offset get topLeft => position - _grabOffset;
+
+  /// Whether the item was released and is moving to its final position.
+  bool get isSettling => _settleController != null;
+
+  double extentAlong(Axis axis) =>
+      axis == Axis.vertical ? size.height : size.width;
+
+  void start() {
+    source._updateGap(this, index);
+    _entry = OverlayEntry(builder: _buildProxy);
+    _overlay.insert(_entry!);
+  }
+
+  @override
+  void update(DragUpdateDetails details) {
+    if (_finished || isSettling) return;
+    position += details.delta;
+    _entry?.markNeedsBuild();
+    updateTarget();
+  }
+
+  /// Finds the list under the pointer and opens a gap in it.
+  void updateTarget() {
+    final previous = _target;
+    final target = _findTarget();
+    _target = target;
+
+    if (previous != null && previous != target && previous.mounted) {
+      if (previous == source) {
+        previous
+          .._stopAutoScroll()
+          .._updateGap(this, index);
+      } else {
+        previous._handleDragLeave();
+      }
+    }
+    if (target == null) return;
+
+    _insertIndex = target._insertionIndex(this);
+    target
+      .._updateGap(this, _insertIndex)
+      .._autoScrollIfNecessary(this);
+  }
+
+  _ReorderableListViewState? _findTarget() {
+    final result = HitTestResult();
+    WidgetsBinding.instance.hitTestInView(
+      result,
+      position,
+      View.of(source.context).viewId,
+    );
+    for (final entry in result.path) {
+      if (entry.target case RenderMetaData(
+        metaData: final _ReorderableListViewState list,
+      ) when list.mounted && list._accepts(this)) {
+        return list;
+      }
+    }
+    return null;
+  }
+
+  @override
+  void end(DragEndDetails details) {
+    if (_finished || isSettling) return;
+
+    source._dragIndex.value = null;
+    (_target ?? source)._stopAutoScroll();
+
+    _settlePosition = _target == null
+        ? source._gapPosition(this, index)
+        : _target!._gapPosition(this, _insertIndex);
+    _settleController =
+        AnimationController(
+            vsync: source,
+            duration: FluentTheme.of(source.context).fastAnimationDuration,
+          )
+          ..addListener(() => _entry?.markNeedsBuild())
+          ..addStatusListener((status) {
+            if (status.isCompleted) complete();
+          });
+    if (_settlePosition == null || _settlePosition == topLeft) {
+      complete();
+    } else {
+      _settleController!.forward();
+    }
+  }
+
+  @override
+  void cancel() => _finish();
+
+  /// Moves the item to its new position.
+  void complete() {
+    if (_finished) return;
+    final target = _target;
+    final sourceKey = source.widget.key;
+    _finish();
+
+    if (target == null || !target.mounted) return;
+    if (target != source) {
+      target.widget.onItemReceived?.call(sourceKey, index, _insertIndex);
+      return;
+    }
+    if (_insertIndex != index) {
+      source.widget.onReorderItem(index, _insertIndex);
+    }
+    source.widget.onReorderEnd?.call(_insertIndex);
+  }
+
+  void _finish() {
+    if (_finished) return;
+    _removeProxy();
+    for (final list in {source, ?_target}) {
+      if (list.mounted) list._handleDragFinished();
+    }
+  }
+
+  void _removeProxy() {
+    _finished = true;
+    _settleController?.dispose();
+    _entry?.remove();
+    _entry?.dispose();
+    _entry = null;
+  }
+
+  void _handleListDisposed(_ReorderableListViewState list) {
+    if (_finished) return;
+    if (list != source) {
+      _target = null;
+      return;
+    }
+
+    _removeProxy();
+    final target = _target;
+    if (target == null || target == source) return;
+    // The target can not be rebuilt while the tree is being finalized.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (target.mounted && target._drag == this) target._handleDragFinished();
+    });
+  }
+
+  Widget _buildProxy(BuildContext context) {
+    final overlayBox = _overlay.context.findRenderObject()! as RenderBox;
+    final settleProgress = FluentTheme.of(
+      source.context,
+    ).animationCurve.transform(_settleController?.value ?? 0);
+    final offset = overlayBox.globalToLocal(
+      Offset.lerp(topLeft, _settlePosition ?? topLeft, settleProgress)!,
+    );
+
+    return Positioned(
+      left: offset.dx,
+      top: offset.dy,
+      width: size.width,
+      height: size.height,
+      // Lets the pointer reach the lists behind the item.
+      child: IgnorePointer(
+        child: _themes.wrap(
+          Directionality(textDirection: _textDirection, child: _content),
+        ),
+      ),
+    );
+  }
+}
+
+/// The content of an item, with its drag handle, its keyboard shortcuts, its
+/// semantics actions and its reordering visuals.
+class _ItemContent extends StatefulWidget {
+  const _ItemContent({
     required this.index,
     required this.itemCount,
     required this.dragIndex,
@@ -355,19 +1042,21 @@ class _ReorderableListViewItem extends StatefulWidget {
   final Widget child;
 
   @override
-  State<_ReorderableListViewItem> createState() =>
-      _ReorderableListViewItemState();
+  State<_ItemContent> createState() => _ItemContentState();
 }
 
-class _ReorderableListViewItemState extends State<_ReorderableListViewItem> {
-  void _moveBy(int offset) {
-    final newIndex = widget.index + offset;
+class _ItemContentState extends State<_ItemContent> {
+  void _moveBy(int offset) => _moveTo(widget.index + offset);
+
+  void _moveTo(int newIndex) {
     if (widget.dragIndex.value != null ||
+        newIndex == widget.index ||
         newIndex < 0 ||
         newIndex >= widget.itemCount) {
       return;
     }
 
+    final isForward = newIndex > widget.index;
     widget.onReorderItem(widget.index, newIndex);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -377,7 +1066,7 @@ class _ReorderableListViewItemState extends State<_ReorderableListViewItem> {
         context,
         duration: theme.fastAnimationDuration,
         curve: theme.animationCurve,
-        alignmentPolicy: offset > 0
+        alignmentPolicy: isForward
             ? ScrollPositionAlignmentPolicy.keepVisibleAtEnd
             : ScrollPositionAlignmentPolicy.keepVisibleAtStart,
       );
@@ -407,11 +1096,44 @@ class _ReorderableListViewItemState extends State<_ReorderableListViewItem> {
     };
   }
 
+  Map<CustomSemanticsAction, VoidCallback> _semanticsActions(
+    BuildContext context,
+  ) {
+    final localizations = WidgetsLocalizations.of(context);
+    final isLtr = Directionality.of(context) == TextDirection.ltr;
+    final (before, after) = switch (widget.scrollDirection) {
+      Axis.vertical => (
+        localizations.reorderItemUp,
+        localizations.reorderItemDown,
+      ),
+      Axis.horizontal when isLtr => (
+        localizations.reorderItemLeft,
+        localizations.reorderItemRight,
+      ),
+      Axis.horizontal => (
+        localizations.reorderItemRight,
+        localizations.reorderItemLeft,
+      ),
+    };
+    return {
+      if (widget.index > 0) ...{
+        CustomSemanticsAction(label: localizations.reorderItemToStart): () =>
+            _moveTo(0),
+        CustomSemanticsAction(label: before): () => _moveBy(-1),
+      },
+      if (widget.index < widget.itemCount - 1) ...{
+        CustomSemanticsAction(label: after): () => _moveBy(1),
+        CustomSemanticsAction(label: localizations.reorderItemToEnd): () =>
+            _moveTo(widget.itemCount - 1),
+      },
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final curve = FluentTheme.of(context).animationCurve;
 
-    final Widget item = CallbackShortcuts(
+    final Widget shortcuts = CallbackShortcuts(
       bindings: _shortcuts(context),
       child: ValueListenableBuilder<int?>(
         valueListenable: widget.dragIndex,
@@ -438,6 +1160,12 @@ class _ReorderableListViewItemState extends State<_ReorderableListViewItem> {
         },
         child: widget.child,
       ),
+    );
+
+    final Widget item = Semantics(
+      container: true,
+      customSemanticsActions: _semanticsActions(context),
+      child: shortcuts,
     );
 
     return switch (defaultTargetPlatform) {

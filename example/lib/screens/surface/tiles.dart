@@ -27,6 +27,12 @@ class _TilesPageState extends State<TilesPage> with PageMixin {
 
   late final List<String> reorderableContacts = contacts.take(6).toList();
 
+  // between lists
+  late final transferableContacts = <Key, List<String>>{
+    const ValueKey('contacts'): contacts.skip(6).take(8).toList(),
+    const ValueKey('favorites'): contacts.skip(14).take(2).toList(),
+  };
+
   @override
   Widget build(final BuildContext context) {
     final theme = FluentTheme.of(context);
@@ -286,6 +292,95 @@ ReorderableListView.builder(
                   onPressed: () {},
                 );
               },
+            ),
+          ),
+        ),
+        subtitle(content: const Text('Moving items between lists')),
+        description(
+          content: const Text(
+            'Drag an item within a list to reorder it, or drop it in the other '
+            'list to move it. Only the lists with the same group can exchange '
+            'items.',
+          ),
+        ),
+        CodeSnippetCard(
+          codeSnippet: '''
+final lists = <Key, List<String>>{
+  const ValueKey('contacts'): ['Adventure Works Cycles', ...],
+  const ValueKey('favorites'): ['Best For You Organics Company', ...],
+};
+
+Row(
+  children: [
+    for (final MapEntry(key: listKey, value: items) in lists.entries)
+      Expanded(
+        child: ReorderableListView.builder(
+          key: listKey,
+          group: 'contacts',
+          itemCount: items.length,
+          onReorderItem: (oldIndex, newIndex) {
+            setState(() {
+              items.insert(newIndex, items.removeAt(oldIndex));
+            });
+          },
+          onItemReceived: (source, oldIndex, newIndex) {
+            setState(() {
+              items.insert(newIndex, lists[source]!.removeAt(oldIndex));
+            });
+          },
+          itemBuilder: (context, index) {
+            return ListTile(
+              key: ValueKey(items[index]),
+              title: Text(items[index]),
+              onPressed: () {},
+            );
+          },
+        ),
+      ),
+  ],
+)''',
+          child: SizedBox(
+            height: 300,
+            child: Row(
+              spacing: 12,
+              children: [
+                for (final MapEntry(key: listKey, value: items)
+                    in transferableContacts.entries)
+                  Expanded(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        border: Border.all(
+                          color: theme.resources.surfaceStrokeColorDefault,
+                        ),
+                      ),
+                      child: ReorderableListView.builder(
+                        key: listKey,
+                        group: 'contacts',
+                        itemCount: items.length,
+                        onReorderItem: (oldIndex, newIndex) {
+                          setState(() {
+                            items.insert(newIndex, items.removeAt(oldIndex));
+                          });
+                        },
+                        onItemReceived: (source, oldIndex, newIndex) {
+                          setState(() {
+                            items.insert(
+                              newIndex,
+                              transferableContacts[source]!.removeAt(oldIndex),
+                            );
+                          });
+                        },
+                        itemBuilder: (context, index) {
+                          return ListTile(
+                            key: ValueKey(items[index]),
+                            title: Text(items[index]),
+                            onPressed: () {},
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
         ),
