@@ -1,5 +1,7 @@
 ## [next]
 
+* feat: Add `ReorderableListView`, a Windows-styled list whose items can be reordered with mouse, touch and keyboard (`Alt + Shift + Arrow`) ([#845](https://github.com/bdlukaa/fluent_ui/issues/845))
+  - If you also import `ReorderableListView` from `package:material_ui/material_ui.dart`, use an import prefix or `hide` one of them to avoid a name conflict.
 * fix: Correctly display the new suggestions when `AutoSuggestBox.items` changes. ([#1397](https://github.com/bdlukaa/fluent_ui/pull/1397))
 * fix: `DatePicker` keeps a valid date when the year changes and stays within the months allowed by `startDate` and `endDate` ([#1396](https://github.com/bdlukaa/fluent_ui/pull/1396))
 

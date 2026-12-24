@@ -226,11 +226,17 @@ ListView.builder(
           ),
         ),
         subtitle(content: const Text('Reorderable list')),
+        description(
+          content: const Text(
+            'Drag an item to move it, or focus it and press Alt + Shift + Up or '
+            'Down. On touch devices, long-press an item before dragging it.',
+          ),
+        ),
         CodeSnippetCard(
           codeSnippet: '''
 final contacts = <String>['Kendall', 'Collins', ...];
 
-ReorderableList(
+ReorderableListView.builder(
   itemCount: contacts.length,
   onReorderItem: (oldIndex, newIndex) {
     setState(() {
@@ -240,10 +246,14 @@ ReorderableList(
   },
   itemBuilder: (context, index) {
     final contact = contacts[index];
-    return ReorderableDragStartListener(
+    return ListTile(
       key: ValueKey(contact),
-      index: index,
-      child: ListTile(title: Text(contact)),
+      title: Text(contact),
+      trailing: Button(
+        onPressed: () {},
+        child: const Text('Call'),
+      ),
+      onPressed: () {},
     );
   },
 )''',
@@ -255,7 +265,7 @@ ReorderableList(
                 color: theme.resources.surfaceStrokeColorDefault,
               ),
             ),
-            child: ReorderableList(
+            child: ReorderableListView.builder(
               itemCount: reorderableContacts.length,
               onReorderItem: (oldIndex, newIndex) {
                 setState(() {
@@ -265,10 +275,15 @@ ReorderableList(
               },
               itemBuilder: (context, index) {
                 final contact = reorderableContacts[index];
-                return ReorderableDragStartListener(
+                return ListTile(
                   key: ValueKey(contact),
-                  index: index,
-                  child: ListTile(title: Text(contact)),
+                  title: Text(contact),
+                  trailing: Button(
+                    // Shows how a disabled button looks inside of an item
+                    onPressed: contact == 'Collins' ? null : () {},
+                    child: const Text('Call'),
+                  ),
+                  onPressed: () {},
                 );
               },
             ),
