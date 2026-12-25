@@ -2,6 +2,7 @@
 
 * fix: Correctly display the new suggestions when `AutoSuggestBox.items` changes. ([#1397](https://github.com/bdlukaa/fluent_ui/pull/1397))
 * fix: `DatePicker` keeps a valid date when the year changes and stays within the months allowed by `startDate` and `endDate` ([#1396](https://github.com/bdlukaa/fluent_ui/pull/1396))
+* fix: Complete the Arabic translation and correct the word order of the color picker value tooltip
 
 ## 4.18.2+1
 
