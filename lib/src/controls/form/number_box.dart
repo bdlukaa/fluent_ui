@@ -531,6 +531,16 @@ class NumberBoxState<T extends num> extends State<NumberBox<T>> {
   /// This is used to restore the value when an invalid input is detected.
   late num? previousValidValue = widget.value;
 
+  /// The value that [NumberBox.onChanged] was last called with, or the one the
+  /// parent has set since.
+  ///
+  /// Not updated while the user is editing, because the text they typed still
+  /// has to be reported when it is committed.
+  num? _committedValue;
+
+  /// Whether the user has edited the text since the last [updateValue].
+  bool _isEditing = false;
+
   // use dynamic to simulate duck typing
   late final dynamic _formatter;
   late final NumberBoxFormatFunction _format;
@@ -553,6 +563,7 @@ class NumberBoxState<T extends num> extends State<NumberBox<T>> {
   @override
   void initState() {
     super.initState();
+    _committedValue = widget.value;
     if (widget.focusNode == null) {
       _internalNode ??= _createFocusNode();
     }
@@ -642,6 +653,8 @@ class NumberBoxState<T extends num> extends State<NumberBox<T>> {
         if (!mounted) return;
 
         if (valueChanged) {
+          previousValidValue = widget.value;
+          if (!_isEditing) _committedValue = widget.value;
           if (widget.value != null) {
             _updateController(widget.value!);
           } else {
@@ -819,7 +832,10 @@ class NumberBoxState<T extends num> extends State<NumberBox<T>> {
               widget.onEditingComplete!();
             }
           : null,
-      onChanged: widget.onTextChange,
+      onChanged: (text) {
+        _isEditing = true;
+        widget.onTextChange?.call(text);
+      },
       textInputAction: widget.textInputAction,
     );
 
@@ -956,9 +972,11 @@ class NumberBoxState<T extends num> extends State<NumberBox<T>> {
 
       controller.text = _format(value) ?? '';
     }
+    _isEditing = false;
 
-    if (previousValidValue != value) {
+    if (previousValidValue != value || _committedValue != value) {
       previousValidValue = value;
+      _committedValue = value;
 
       widget.onChanged?.call(value as T?);
     }
