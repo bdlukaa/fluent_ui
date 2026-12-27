@@ -1,4 +1,5 @@
 import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -134,6 +135,75 @@ void main() {
     await tester.pumpAndSettle();
     final settledTransition = tester.widget<FadeTransition>(transitionFinder);
     expect(settledTransition.opacity.value, 1);
+  });
+
+  testWidgets('popup shadow is not clipped', (tester) async {
+    const boundaryKey = Key('boundary');
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: boundaryKey,
+        child: wrapApp(
+          child: Center(
+            child: SizedBox(
+              height: 32,
+              child: ComboBox<String>(
+                value: '1',
+                items: _items(),
+                onChanged: (_) {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    Future<Color> pixelAt(Offset position) async {
+      final boundary = tester.renderObject<RenderRepaintBoundary>(
+        find.byKey(boundaryKey),
+      );
+      final color = await tester.runAsync(() async {
+        final image = await boundary.toImage();
+        final bytes = await image.toByteData();
+        final offset =
+            (position.dy.floor() * image.width + position.dx.floor()) * 4;
+        image.dispose();
+        return Color.fromARGB(
+          bytes!.getUint8(offset + 3),
+          bytes.getUint8(offset),
+          bytes.getUint8(offset + 1),
+          bytes.getUint8(offset + 2),
+        );
+      });
+      return color!;
+    }
+
+    // Returns the visible area of the popup, in global coordinates.
+    Rect revealedRect() {
+      final finder = find.byKey(const Key('combo-box-popup-reveal'));
+      final clipper = tester.widget<ClipRect>(finder).clipper!;
+      return clipper
+          .getClip(tester.getSize(finder))
+          .shift(tester.getTopLeft(finder));
+    }
+
+    await tester.tap(find.byType(ComboBox<String>));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final revealing = revealedRect();
+    final background = await pixelAt(const Offset(1, 1));
+    expect(
+      await pixelAt(revealing.bottomCenter + const Offset(0, 4)),
+      isNot(background),
+    );
+
+    await tester.pumpAndSettle();
+    final revealed = revealedRect();
+    expect(revealed.height, greaterThan(revealing.height));
+    expect(
+      await pixelAt(revealed.bottomCenter + const Offset(0, 4)),
+      isNot(background),
+    );
   });
 
   testWidgets('hovering an item does not reposition the popup', (tester) async {

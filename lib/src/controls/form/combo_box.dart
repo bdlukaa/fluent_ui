@@ -474,43 +474,74 @@ class _ComboBoxPopupState<T> extends State<_ComboBoxPopup<T>> {
         itemBuilder: _buildItem,
       ),
     );
-    final decorated = DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border.all(color: theme.resources.surfaceStrokeColorFlyout),
-        borderRadius: const BorderRadius.all(kComboBoxRadius),
-        boxShadow: kElevationToShadow[widget.elevation],
-        color: widget.popupColor ?? theme.menuColor.withValues(alpha: 1),
-      ),
-      child: ClipRRect(
-        borderRadius: const BorderRadius.all(kComboBoxRadius),
-        child: Acrylic(
-          tintAlpha: widget.popupColor == null ? 1 : 0,
-          shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(kComboBoxRadius),
-          ),
-          child: DefaultTextStyle.merge(style: widget.style, child: content),
-        ),
-      ),
+    final clipper = _ComboBoxRevealClipper(
+      animation: _resize,
+      selectedIndex: widget.animationIndex,
+      scrollController: widget.scrollController,
+      estimatedItemHeight: _comboBoxEstimatedItemHeight(context, widget.style),
     );
 
     return FadeTransition(
       key: const Key('combo-box-popup-fade'),
       opacity: _fade,
-      child: ClipRect(
-        key: const Key('combo-box-popup-reveal'),
-        clipper: _ComboBoxRevealClipper(
-          animation: _resize,
-          selectedIndex: widget.animationIndex,
-          scrollController: widget.scrollController,
-          estimatedItemHeight: _comboBoxEstimatedItemHeight(
-            context,
-            widget.style,
+      // The decoration is painted outside of the clip. Otherwise, its shadow
+      // would be cut off at the bounds of the popup.
+      child: CustomPaint(
+        painter: _ComboBoxRevealPainter(
+          clipper: clipper,
+          decoration: BoxDecoration(
+            border: Border.all(color: theme.resources.surfaceStrokeColorFlyout),
+            borderRadius: const BorderRadius.all(kComboBoxRadius),
+            boxShadow: kElevationToShadow[widget.elevation],
+            color: widget.popupColor ?? theme.menuColor.withValues(alpha: 1),
           ),
         ),
-        child: decorated,
+        child: ClipRect(
+          key: const Key('combo-box-popup-reveal'),
+          clipper: clipper,
+          child: ClipRRect(
+            borderRadius: const BorderRadius.all(kComboBoxRadius),
+            child: Acrylic(
+              tintAlpha: widget.popupColor == null ? 1 : 0,
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(kComboBoxRadius),
+              ),
+              child: DefaultTextStyle.merge(
+                style: widget.style,
+                child: content,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
+}
+
+/// Paints the popup's [decoration] around the area revealed by [clipper].
+class _ComboBoxRevealPainter extends CustomPainter {
+  _ComboBoxRevealPainter({required this.clipper, required this.decoration})
+    : super(repaint: clipper.animation);
+
+  final _ComboBoxRevealClipper clipper;
+  final BoxDecoration decoration;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = clipper.getClip(size);
+    final painter = decoration.createBoxPainter();
+    painter.paint(canvas, rect.topLeft, ImageConfiguration(size: rect.size));
+    painter.dispose();
+  }
+
+  // Only the revealed content, which is clipped, can be hit.
+  @override
+  bool hitTest(Offset position) => false;
+
+  @override
+  bool shouldRepaint(_ComboBoxRevealPainter oldDelegate) =>
+      oldDelegate.decoration != decoration ||
+      clipper.shouldReclip(oldDelegate.clipper);
 }
 
 class _ComboBoxRevealClipper extends CustomClipper<Rect> {
