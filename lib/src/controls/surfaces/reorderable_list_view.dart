@@ -45,8 +45,7 @@ typedef ReorderableListItemReceivedCallback =
 /// Items can be reordered in the following ways:
 ///
 ///  * With a mouse, by dragging any part of the item.
-///  * With touch, on mobile platforms, by long-pressing the item before
-///    dragging it.
+///  * With touch or a stylus, by long-pressing the item before dragging it.
 ///  * With the keyboard, by pressing `Alt + Shift` and an arrow key along the
 ///    [scrollDirection] while the item, or any of its descendants, is focused.
 ///
@@ -341,16 +340,13 @@ class _ReorderableListViewState extends State<ReorderableListView>
       }
       drag.updateIndex(index);
     }
-    // The position of the drag depends on the layout of the updated items.
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => drag.handleItemsUpdated(),
-    );
+    drag.markItemsUpdated();
   }
 
   @override
   void dispose() {
     _drag?._handleListDisposed(this);
-    _autoScroller?.stopAutoScroll();
+    _stopAutoScroll();
     _recognizer?.dispose();
     _dragIndex.dispose();
     _gap.dispose();
@@ -407,21 +403,27 @@ class _ReorderableListViewState extends State<ReorderableListView>
     if (_recognizerPointer == event.pointer || drag != null) {
       recognizer.dispose();
       // The next drag starts from the updated list.
-      if (drag != null && drag.isSettling) drag.complete();
+      if (drag != null && drag.isSettling) drag.scheduleCompletion();
       return;
     }
 
+    final itemKey = _items[index]?.widget.child?.child.key;
     _recognizer?.dispose();
     _recognizerPointer = event.pointer;
     _recognizer = recognizer
-      ..onStart = ((position) => _handleDragStart(index, position))
+      ..onStart = ((position) => _handleDragStart(itemKey, position))
       ..addPointer(event);
   }
 
-  Drag? _handleDragStart(int index, Offset position) {
-    final item = _items[index];
-    if (!mounted || _drag != null || item == null) return null;
+  Drag? _handleDragStart(Key? itemKey, Offset position) {
+    if (!mounted || _drag != null || itemKey == null) return null;
+    // The items may have changed since the pointer was pressed.
+    final item = _items.values
+        .where((item) => item.widget.child?.child.key == itemKey)
+        .firstOrNull;
+    if (item == null) return null;
 
+    final index = item.widget.index;
     final drag = _ReorderDrag(source: this, item: item, position: position);
     _drag = drag;
     _dragIndex.value = index;
@@ -932,6 +934,8 @@ class _ReorderDrag extends ChangeNotifier implements Drag {
 
   AnimationController? _settleController;
   Offset? _settlePosition;
+  bool _itemsUpdated = false;
+  bool _completionScheduled = false;
   bool _finished = false;
 
   /// The global position of the item, according to the pointer.
@@ -970,10 +974,18 @@ class _ReorderDrag extends ChangeNotifier implements Drag {
     source._updateGap(this, _target == source ? _insertIndex : index);
   }
 
-  /// Updates the position of the gap when the items of [source], or of the list
-  /// under the pointer, change.
-  void handleItemsUpdated() {
-    if (_finished) return;
+  /// Schedules an update of the gap, because the items of [source], or of the
+  /// list under the pointer, may have changed.
+  void markItemsUpdated() {
+    if (_finished || _itemsUpdated) return;
+    _itemsUpdated = true;
+    // The position of the gap depends on the layout of the updated items.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _handleItemsUpdated());
+  }
+
+  void _handleItemsUpdated() {
+    if (_finished || !_itemsUpdated) return;
+    _itemsUpdated = false;
     if (!isSettling) return updateTarget();
 
     final target = _target;
@@ -987,6 +999,9 @@ class _ReorderDrag extends ChangeNotifier implements Drag {
 
   /// Finds the list under the pointer and opens a gap in it.
   void updateTarget() {
+    // A list can still be scrolling when the drag finishes.
+    if (_finished) return;
+
     final previous = _target;
     final target = _findTarget();
     _target = target;
@@ -1048,10 +1063,10 @@ class _ReorderDrag extends ChangeNotifier implements Drag {
           )
           ..addListener(notifyListeners)
           ..addStatusListener((status) {
-            if (status.isCompleted) complete();
+            if (status.isCompleted) scheduleCompletion();
           });
     if (_settlePosition == null || _settlePosition == topLeft) {
-      complete();
+      scheduleCompletion();
       return;
     }
 
@@ -1064,12 +1079,24 @@ class _ReorderDrag extends ChangeNotifier implements Drag {
   @override
   void cancel() => _finish();
 
-  /// Moves the item to its new position.
-  void complete() {
+  /// Moves the item to its new position at the end of the frame.
+  ///
+  /// The items may have been updated, but not rebuilt yet. After the frame, the
+  /// lists are guaranteed to match their items.
+  void scheduleCompletion() {
+    if (_finished || _completionScheduled) return;
+    _completionScheduled = true;
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) => _complete())
+      ..ensureVisualUpdate();
+  }
+
+  void _complete() {
     if (_finished) return;
+    _handleItemsUpdated();
     final target = _target;
     final sourceKey = source.widget.key;
-    // The items may have changed since the last time the list was built.
+    // Null if the item no longer exists.
     final index = source._indexOf(itemKey, _index);
     _finish();
 
@@ -1172,6 +1199,26 @@ class _ItemContentState extends State<_ItemContent> {
     });
   }
 
+  void _handlePointerDown(PointerDownEvent event) {
+    // The devices that scroll the list by dragging must long-press the item.
+    final recognizer = switch (event.kind) {
+      PointerDeviceKind.mouse || PointerDeviceKind.trackpad =>
+        ImmediateMultiDragGestureRecognizer(debugOwner: this),
+      _ => DelayedMultiDragGestureRecognizer(debugOwner: this),
+    }..gestureSettings = MediaQuery.maybeGestureSettingsOf(context);
+
+    final list = SliverReorderableList.maybeOf(context);
+    if (list == null) {
+      recognizer.dispose();
+      return;
+    }
+    list.startItemDragReorder(
+      index: widget.index,
+      event: event,
+      recognizer: recognizer,
+    );
+  }
+
   Map<ShortcutActivator, VoidCallback> _shortcuts(BuildContext context) {
     final (backwardKey, forwardKey) = switch (widget.scrollDirection) {
       Axis.vertical => (
@@ -1267,21 +1314,9 @@ class _ItemContentState extends State<_ItemContent> {
       child: shortcuts,
     );
 
-    return switch (defaultTargetPlatform) {
-      TargetPlatform.android ||
-      TargetPlatform.iOS ||
-      TargetPlatform.fuchsia => ReorderableDelayedDragStartListener(
-        index: widget.index,
-        enabled: widget.draggable,
-        child: item,
-      ),
-      TargetPlatform.linux ||
-      TargetPlatform.macOS ||
-      TargetPlatform.windows => ReorderableDragStartListener(
-        index: widget.index,
-        enabled: widget.draggable,
-        child: item,
-      ),
-    };
+    return Listener(
+      onPointerDown: widget.draggable ? _handlePointerDown : null,
+      child: item,
+    );
   }
 }

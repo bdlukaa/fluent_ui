@@ -72,14 +72,18 @@ class _TestLists extends StatefulWidget {
     this.rightAcceptsItems = true,
     this.rightWidth = 200,
     this.rightController,
+    this.leftController,
+    this.left = const ['A', 'B', 'C', 'D'],
     this.itemBuilder,
   });
 
   final List<String> right;
+  final List<String> left;
   final Object? rightGroup;
   final bool rightAcceptsItems;
   final double rightWidth;
   final ScrollController? rightController;
+  final ScrollController? leftController;
   final Widget Function(String item)? itemBuilder;
 
   @override
@@ -88,11 +92,12 @@ class _TestLists extends StatefulWidget {
 
 class _TestListsState extends State<_TestLists> {
   late final lists = {
-    const ValueKey('left'): ['A', 'B', 'C', 'D'],
+    const ValueKey('left'): widget.left.toList(),
     const ValueKey('right'): widget.right.toList(),
   };
   final transfers = <(Key?, int, int)>[];
   bool showLeft = true;
+  bool showRight = true;
 
   List<String> get left => lists[const ValueKey('left')]!;
   List<String> get right => lists[const ValueKey('right')]!;
@@ -145,18 +150,21 @@ class _TestListsState extends State<_TestLists> {
                       const ValueKey('left'),
                       group: 'group',
                       acceptsItems: true,
+                      controller: widget.leftController,
                     )
                   : null,
             ),
             const SizedBox(width: 50),
             SizedBox(
               width: widget.rightWidth,
-              child: _buildList(
-                const ValueKey('right'),
-                group: widget.rightGroup,
-                acceptsItems: widget.rightAcceptsItems,
-                controller: widget.rightController,
-              ),
+              child: showRight
+                  ? _buildList(
+                      const ValueKey('right'),
+                      group: widget.rightGroup,
+                      acceptsItems: widget.rightAcceptsItems,
+                      controller: widget.rightController,
+                    )
+                  : null,
             ),
           ],
         ),
@@ -592,6 +600,47 @@ void main() {
     expect(moves, [(0, 1)]);
   }, variant: mobile);
 
+  testWidgets('touch scrolls the list on desktop, unless long-pressed', (
+    tester,
+  ) async {
+    final moves = <(int, int)>[];
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      wrapApp(
+        child: _TestList(moves: moves, itemCount: 20, controller: controller),
+      ),
+    );
+
+    await tester.drag(find.text('Item 3'), const Offset(0, -100));
+    await tester.pumpAndSettle();
+    expect(controller.offset, greaterThan(0));
+    expect(moves, isEmpty);
+
+    controller.jumpTo(0);
+    await tester.pumpAndSettle();
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Item 0')),
+    );
+    await tester.pump(kLongPressTimeout + kPressTimeout);
+    for (var i = 0; i < 10; i++) {
+      await gesture.moveBy(const Offset(0, _itemExtent * 0.12));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(moves, [(0, 1)]);
+  }, variant: desktop);
+
+  testWidgets('a mouse drags without a long press on mobile', (tester) async {
+    final moves = <(int, int)>[];
+    await tester.pumpWidget(wrapApp(child: _TestList(moves: moves)));
+    final gesture = await _startDrag(tester, find.text('Item 0'));
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(moves, [(0, 1)]);
+  }, variant: mobile);
+
   testWidgets('custom drag handles replace the default ones', (tester) async {
     final moves = <(int, int)>[];
     await tester.pumpWidget(
@@ -719,6 +768,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 10));
     expect(moves, isEmpty);
     await tester.tap(find.text('Item 3'), kind: PointerDeviceKind.mouse);
+    await tester.pump();
     expect(moves, [(0, 1)]);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
@@ -967,6 +1017,115 @@ void main() {
       await tester.pumpAndSettle();
       expect(stateOf(tester).right.indexOf('A'), greaterThan(6));
       expect(tester.takeException(), isNull);
+    }, variant: desktop);
+
+    group('updating the lists between the press and the drag', () {
+      Future<_TestListsState> longPressAndUpdate(
+        WidgetTester tester,
+        void Function(List<String> items) update,
+      ) async {
+        await tester.pumpWidget(wrapApp(child: const _TestLists()));
+        final state = stateOf(tester);
+        final gesture = await tester.startGesture(
+          tester.getCenter(find.text('A')),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+        state.rebuild(() => update(state.left));
+        await tester.pump();
+        await tester.pump(kLongPressTimeout);
+        for (var i = 0; i < 10; i++) {
+          await gesture.moveBy(const Offset(0, 11));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        return state;
+      }
+
+      testWidgets('drags the pressed item', (tester) async {
+        final state = await longPressAndUpdate(
+          tester,
+          (items) => items.insert(0, 'New'),
+        );
+        expect(state.left.first, 'New');
+        expect(state.left.indexOf('A'), greaterThan(1));
+      }, variant: mobile);
+
+      testWidgets('drags nothing if the pressed item was removed', (
+        tester,
+      ) async {
+        final state = await longPressAndUpdate(
+          tester,
+          (items) => items.removeAt(0),
+        );
+        expect(state.left, ['B', 'C', 'D']);
+      }, variant: mobile);
+    });
+
+    for (final removesSource in [true, false]) {
+      testWidgets('removing a list while it scrolls, source: $removesSource', (
+        tester,
+      ) async {
+        final controller = ScrollController();
+        addTearDown(controller.dispose);
+        final items = [for (var i = 0; i < 20; i++) 'I$i'];
+        await tester.pumpWidget(
+          wrapApp(
+            child: _TestLists(
+              left: removesSource ? items : const ['A'],
+              right: removesSource ? const ['X'] : items,
+              leftController: removesSource ? controller : null,
+              rightController: removesSource ? null : controller,
+            ),
+          ),
+        );
+        final state = stateOf(tester);
+        final gesture = await tester.startGesture(
+          tester.getCenter(find.text(state.left.first)),
+          kind: PointerDeviceKind.mouse,
+        );
+        await gesture.moveBy(const Offset(0, 20));
+        await tester.pump();
+        await gesture.moveTo(Offset(removesSource ? 50 : 300, 295));
+        for (var i = 0; i < 5; i++) {
+          await tester.pump(const Duration(milliseconds: 15));
+        }
+        expect(controller.offset, greaterThan(0));
+
+        state.rebuild(
+          () =>
+              removesSource ? state.showLeft = false : state.showRight = false,
+        );
+        for (var i = 0; i < 5; i++) {
+          await tester.pump(const Duration(milliseconds: 15));
+        }
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(state.transfers, isEmpty);
+      }, variant: desktop);
+    }
+
+    testWidgets('updating the list when the item finishes settling', (
+      tester,
+    ) async {
+      await tester.pumpWidget(wrapApp(child: const _TestLists()));
+      final state = stateOf(tester);
+      final gesture = await _startDrag(
+        tester,
+        find.text('D'),
+        by: const Offset(0, -110),
+      );
+      await gesture.up();
+      await tester.pump(const Duration(milliseconds: 10));
+      // The animation completes in the same frame the list is rebuilt.
+      state.rebuild(() => state.left.removeAt(0));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(state.left, ['B', 'D', 'C']);
+      expect(_opacityOf(tester, 'D'), 1.0);
     }, variant: desktop);
 
     group('updating the lists during a drag', () {
