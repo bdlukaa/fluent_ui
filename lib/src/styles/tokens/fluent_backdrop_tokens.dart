@@ -60,7 +60,7 @@ class FluentBackdropTokens with Diagnosticable {
   );
 
   /// Fluent 2 (Web / v9) Light mode translucent surface & popover blur tokens.
-  static const FluentBackdropTokens fluentTwoLight = FluentBackdropTokens(
+  static const FluentBackdropTokens fluent2Light = FluentBackdropTokens(
     micaBlurSigma: 0.0,
     micaTintOpacity: 1.0,
     micaLuminosityOpacity: 1.0,
@@ -77,7 +77,7 @@ class FluentBackdropTokens with Diagnosticable {
   );
 
   /// Fluent 2 (Web / v9) Dark mode translucent surface & popover blur tokens.
-  static const FluentBackdropTokens fluentTwoDark = FluentBackdropTokens(
+  static const FluentBackdropTokens fluent2Dark = FluentBackdropTokens(
     micaBlurSigma: 0.0,
     micaTintOpacity: 1.0,
     micaLuminosityOpacity: 1.0,
@@ -94,7 +94,7 @@ class FluentBackdropTokens with Diagnosticable {
   );
 
   /// Fluent 1 (Fabric / v8) Light mode translucent overlay tokens (`whiteTranslucent40`).
-  static const FluentBackdropTokens fluentOneLight = FluentBackdropTokens(
+  static const FluentBackdropTokens fluent1Light = FluentBackdropTokens(
     micaBlurSigma: 0.0,
     micaTintOpacity: 1.0,
     micaLuminosityOpacity: 1.0,
@@ -111,7 +111,7 @@ class FluentBackdropTokens with Diagnosticable {
   );
 
   /// Fluent 1 (Fabric / v8) Dark mode translucent overlay tokens (`blackTranslucent40`).
-  static const FluentBackdropTokens fluentOneDark = FluentBackdropTokens(
+  static const FluentBackdropTokens fluent1Dark = FluentBackdropTokens(
     micaBlurSigma: 0.0,
     micaTintOpacity: 1.0,
     micaLuminosityOpacity: 1.0,
