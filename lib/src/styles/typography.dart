@@ -168,6 +168,136 @@ class Typography with Diagnosticable {
     );
   }
 
+    /// Creates a typography with the WinUI 3 (Windows 11) type ramp values.
+  factory Typography.winUI3({Brightness? brightness, Color? color}) {
+    return Typography.fromBrightness(brightness: brightness, color: color);
+  }
+
+  /// Creates a typography with the Fluent 2 (Web / v9) type ramp values
+  /// (`body2` = `16/22px`, `caption1` = `12/16px` Regular `w400`).
+  factory Typography.fluent2({Brightness? brightness, Color? color}) {
+    assert(
+      brightness != null || color != null,
+      'Either brightness or color must be provided',
+    );
+    color ??= brightness == Brightness.light
+        ? const Color(0xFF242424)
+        : Colors.white;
+    return Typography.raw(
+      display: TextStyle(
+        fontSize: 68,
+        height: 92 / 68,
+        color: color,
+        fontWeight: FontWeight.w600,
+      ),
+      titleLarge: TextStyle(
+        fontSize: 40,
+        height: 52 / 40,
+        color: color,
+        fontWeight: FontWeight.w600,
+      ),
+      title: TextStyle(
+        fontSize: 28,
+        height: 36 / 28,
+        color: color,
+        fontWeight: FontWeight.w600,
+      ),
+      subtitle: TextStyle(
+        fontSize: 20,
+        height: 28 / 20,
+        color: color,
+        fontWeight: FontWeight.w600,
+      ),
+      bodyLarge: TextStyle(
+        fontSize: 16,
+        height: 22 / 16,
+        color: color,
+        fontWeight: FontWeight.w400,
+      ),
+      bodyStrong: TextStyle(
+        fontSize: 14,
+        height: 20 / 14,
+        color: color,
+        fontWeight: FontWeight.w600,
+      ),
+      body: TextStyle(
+        fontSize: 14,
+        height: 20 / 14,
+        color: color,
+        fontWeight: FontWeight.w400,
+      ),
+      caption: TextStyle(
+        fontSize: 12,
+        height: 16 / 12,
+        color: color,
+        fontWeight: FontWeight.w400,
+      ),
+    );
+  }
+
+  /// Creates a typography with the Fluent 1 (Fabric / v8) classic type ramp
+  /// (`display` = `42/52px`, `titleLarge` = `28/36px`, `title` = `20/28px`,
+  /// `subtitle` = `16/22px`, `body` = `14/20px`, `caption` = `12/16px`).
+  factory Typography.fluent1({Brightness? brightness, Color? color}) {
+    assert(
+      brightness != null || color != null,
+      'Either brightness or color must be provided',
+    );
+    color ??= brightness == Brightness.light
+        ? const Color(0xFF323130)
+        : const Color(0xFFF3F2F1);
+    return Typography.raw(
+      display: TextStyle(
+        fontSize: 42,
+        height: 52 / 42,
+        color: color,
+        fontWeight: FontWeight.w600,
+      ),
+      titleLarge: TextStyle(
+        fontSize: 28,
+        height: 36 / 28,
+        color: color,
+        fontWeight: FontWeight.w600,
+      ),
+      title: TextStyle(
+        fontSize: 20,
+        height: 28 / 20,
+        color: color,
+        fontWeight: FontWeight.w600,
+      ),
+      subtitle: TextStyle(
+        fontSize: 16,
+        height: 22 / 16,
+        color: color,
+        fontWeight: FontWeight.w600,
+      ),
+      bodyLarge: TextStyle(
+        fontSize: 16,
+        height: 22 / 16,
+        color: color,
+        fontWeight: FontWeight.w400,
+      ),
+      bodyStrong: TextStyle(
+        fontSize: 14,
+        height: 20 / 14,
+        color: color,
+        fontWeight: FontWeight.w600,
+      ),
+      body: TextStyle(
+        fontSize: 14,
+        height: 20 / 14,
+        color: color,
+        fontWeight: FontWeight.w400,
+      ),
+      caption: TextStyle(
+        fontSize: 12,
+        height: 16 / 12,
+        color: color,
+        fontWeight: FontWeight.w400,
+      ),
+    );
+  }
+
   /// Linearly interpolates between two [Typography] objects.
   ///
   /// {@template fluent_ui.lerp.t}
