@@ -52,7 +52,8 @@ typedef ReorderableListItemReceivedCallback =
 /// Every item must have a unique [Widget.key]. The state of an item, including
 /// its focus, is preserved when it is moved.
 ///
-/// Dropping an item outside of the list leaves the item where it was.
+/// Dropping an item outside of the list leaves the item where it was. A drag can
+/// also be canceled by pressing `Escape` or the right mouse button.
 ///
 /// {@tool snippet}
 /// This example shows a list of contacts that can be reordered:
@@ -411,11 +412,12 @@ class _ReorderableListViewState extends State<ReorderableListView>
     _recognizer?.dispose();
     _recognizerPointer = event.pointer;
     _recognizer = recognizer
-      ..onStart = ((position) => _handleDragStart(itemKey, position))
+      ..onStart = ((position) =>
+          _handleDragStart(itemKey, event.pointer, position))
       ..addPointer(event);
   }
 
-  Drag? _handleDragStart(Key? itemKey, Offset position) {
+  Drag? _handleDragStart(Key? itemKey, int pointer, Offset position) {
     if (!mounted || _drag != null || itemKey == null) return null;
     // The items may have changed since the pointer was pressed.
     final item = _items.values
@@ -424,7 +426,12 @@ class _ReorderableListViewState extends State<ReorderableListView>
     if (item == null) return null;
 
     final index = item.widget.index;
-    final drag = _ReorderDrag(source: this, item: item, position: position);
+    final drag = _ReorderDrag(
+      source: this,
+      item: item,
+      pointer: pointer,
+      position: position,
+    );
     _drag = drag;
     _dragIndex.value = index;
     _updateGap(drag, index);
@@ -895,6 +902,7 @@ class _ReorderDrag extends ChangeNotifier implements Drag {
   _ReorderDrag({
     required this.source,
     required _ReorderableItemState item,
+    required this.pointer,
     required this.position,
   }) : _index = item.widget.index,
        _insertIndex = item.widget.index,
@@ -904,6 +912,12 @@ class _ReorderDrag extends ChangeNotifier implements Drag {
     final box = item.context.findRenderObject()! as RenderBox;
     size = box.size;
     _grabOffset = position - box.localToGlobal(Offset.zero);
+
+    FocusManager.instance.addEarlyKeyEventHandler(_handleKeyEvent);
+    GestureBinding.instance.pointerRouter.addRoute(
+      pointer,
+      _handlePointerEvent,
+    );
   }
 
   /// The list the item belongs to.
@@ -918,6 +932,9 @@ class _ReorderDrag extends ChangeNotifier implements Drag {
   /// The index of the item in [source].
   int get index => _index;
   int _index;
+
+  /// The pointer that drags the item.
+  final int pointer;
 
   /// The global position of the pointer.
   Offset position;
@@ -936,6 +953,7 @@ class _ReorderDrag extends ChangeNotifier implements Drag {
   Offset? _settlePosition;
   bool _itemsUpdated = false;
   bool _completionScheduled = false;
+  bool _cancelable = true;
   bool _finished = false;
 
   /// The global position of the item, according to the pointer.
@@ -957,6 +975,41 @@ class _ReorderDrag extends ChangeNotifier implements Drag {
 
   double extentAlong(Axis axis) =>
       axis == Axis.vertical ? size.height : size.width;
+
+  /// Cancels the drag with Escape, before the focused widgets handle the key.
+  ///
+  /// Otherwise, it would also close the dialog or the flyout of the list.
+  KeyEventResult _handleKeyEvent(KeyEvent event) {
+    if (event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.escape) {
+      return KeyEventResult.ignored;
+    }
+    _moveBack();
+    return KeyEventResult.handled;
+  }
+
+  /// Cancels the drag with the right mouse button.
+  ///
+  /// The buttons pressed after the first one are reported as moves of the
+  /// pointer. The barrel button of a stylus has the same value, but it can be
+  /// pressed by accident while dragging.
+  void _handlePointerEvent(PointerEvent event) {
+    if (event is PointerMoveEvent &&
+        event.kind == PointerDeviceKind.mouse &&
+        event.buttons & kSecondaryMouseButton != 0) {
+      _moveBack();
+    }
+  }
+
+  void _stopListeningToCancel() {
+    if (!_cancelable) return;
+    _cancelable = false;
+    FocusManager.instance.removeEarlyKeyEventHandler(_handleKeyEvent);
+    GestureBinding.instance.pointerRouter.removeRoute(
+      pointer,
+      _handlePointerEvent,
+    );
+  }
 
   @override
   void update(DragUpdateDetails details) {
@@ -1002,8 +1055,20 @@ class _ReorderDrag extends ChangeNotifier implements Drag {
     // A list can still be scrolling when the drag finishes.
     if (_finished) return;
 
-    final previous = _target;
     final target = _findTarget();
+    _setTarget(target);
+    if (target == null) return;
+
+    _insertIndex = target._insertionIndex(this);
+    target
+      .._updateGap(this, _insertIndex)
+      .._autoScrollIfNecessary(this);
+  }
+
+  /// Sets the list in which the item would be dropped, and closes the gap in
+  /// the previous one.
+  void _setTarget(_ReorderableListViewState? target) {
+    final previous = _target;
     _target = target;
 
     if (previous != null && previous != target && previous.mounted) {
@@ -1015,12 +1080,6 @@ class _ReorderDrag extends ChangeNotifier implements Drag {
         previous._handleDragLeave();
       }
     }
-    if (target == null) return;
-
-    _insertIndex = target._insertionIndex(this);
-    target
-      .._updateGap(this, _insertIndex)
-      .._autoScrollIfNecessary(this);
   }
 
   _ReorderableListViewState? _findTarget() {
@@ -1052,6 +1111,20 @@ class _ReorderDrag extends ChangeNotifier implements Drag {
 
     // The list may have been scrolled since the pointer moved.
     updateTarget();
+    _settle();
+  }
+
+  /// Cancels the drag, and moves the item back to where it was.
+  void _moveBack() {
+    if (_finished || isSettling) return;
+    _setTarget(null);
+    _settle();
+  }
+
+  /// Moves the released item to the gap, or back to where it was if it is
+  /// outside of the lists.
+  void _settle() {
+    _stopListeningToCancel();
     final target = _target;
     (target ?? source)._stopAutoScroll();
     _updateSettlePosition();
@@ -1122,6 +1195,7 @@ class _ReorderDrag extends ChangeNotifier implements Drag {
   @override
   void dispose() {
     _finished = true;
+    _stopListeningToCancel();
     _settleController?.dispose();
     super.dispose();
   }

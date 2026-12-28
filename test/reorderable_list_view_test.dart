@@ -232,9 +232,11 @@ Future<TestGesture> _startDrag(
   WidgetTester tester,
   Finder finder, {
   Offset by = const Offset(0, _itemExtent * 1.2),
+  int? pointer,
 }) async {
   final gesture = await tester.startGesture(
     tester.getCenter(finder),
+    pointer: pointer,
     kind: PointerDeviceKind.mouse,
   );
   await tester.pump();
@@ -256,6 +258,18 @@ Future<void> _pressReorderKey(
   await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
   await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
   await tester.pumpAndSettle();
+}
+
+/// Presses the right button of the mouse while the left one is still pressed,
+/// which is reported as a move of the same [pointer].
+Future<void> _pressRightButton(WidgetTester tester, int pointer) {
+  return tester.sendEventToBinding(
+    PointerMoveEvent(
+      pointer: pointer,
+      kind: PointerDeviceKind.mouse,
+      buttons: kPrimaryMouseButton | kSecondaryMouseButton,
+    ),
+  );
 }
 
 void main() {
@@ -837,6 +851,175 @@ void main() {
     expect(find.text('A 2 rtl'), findsOneWidget);
     expect(_opacityOf(tester, 'A 2 rtl'), 1.0);
   }, variant: desktop);
+
+  group('canceling a drag', () {
+    final cancelers = <String, Future<void> Function(WidgetTester, int)>{
+      'Escape': (tester, _) => tester.sendKeyEvent(LogicalKeyboardKey.escape),
+      'the right mouse button': _pressRightButton,
+    };
+
+    for (final MapEntry(key: name, value: cancel) in cancelers.entries) {
+      testWidgets('with $name moves the item back', (tester) async {
+        final moves = <(int, int)>[];
+        final events = <String>[];
+        await tester.pumpWidget(
+          wrapApp(
+            child: ReorderableListView(
+              onReorderItem: (oldIndex, newIndex) =>
+                  moves.add((oldIndex, newIndex)),
+              onReorderStart: (index) => events.add('start $index'),
+              onReorderEnd: (index) => events.add('end $index'),
+              children: [
+                for (var i = 0; i < 4; i++)
+                  SizedBox(
+                    key: ValueKey(i),
+                    height: _itemExtent,
+                    child: Text('Item $i'),
+                  ),
+              ],
+            ),
+          ),
+        );
+        final positions = [
+          for (var i = 0; i < 4; i++) tester.getTopLeft(find.text('Item $i')),
+        ];
+
+        final gesture = await _startDrag(
+          tester,
+          find.text('Item 0'),
+          pointer: 50,
+        );
+        await cancel(tester, 50);
+
+        // The item is animated back to its position.
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 20));
+        final position = tester.getTopLeft(find.text('Item 0'));
+        expect(position.dy, greaterThan(positions[0].dy));
+        expect(position.dy, lessThan(positions[0].dy + _itemExtent * 1.2));
+
+        // The pointer is ignored until it is released.
+        await gesture.moveBy(const Offset(0, _itemExtent));
+        await tester.pumpAndSettle();
+        for (var i = 0; i < 4; i++) {
+          expect(tester.getTopLeft(find.text('Item $i')), positions[i]);
+          expect(_opacityOf(tester, 'Item $i'), 1.0);
+        }
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(moves, isEmpty);
+        expect(events, ['start 0']);
+
+        // The items can still be dragged.
+        final nextGesture = await _startDrag(tester, find.text('Item 0'));
+        await nextGesture.up();
+        await tester.pumpAndSettle();
+        expect(moves, [(0, 1)]);
+        expect(events, ['start 0', 'start 0', 'end 1']);
+      }, variant: desktop);
+
+      testWidgets('with $name over another list closes its gap', (
+        tester,
+      ) async {
+        await tester.pumpWidget(wrapApp(child: const _TestLists()));
+        final state = tester.state<_TestListsState>(find.byType(_TestLists));
+        final origin = tester.getTopLeft(find.text('B'));
+        final gesture = await _startDrag(
+          tester,
+          find.text('B'),
+          by: const Offset(250, 0),
+          pointer: 50,
+        );
+        expect(tester.getTopLeft(find.text('Z')).dy, _itemExtent * 3);
+
+        await cancel(tester, 50);
+        await tester.pumpAndSettle();
+        expect(tester.getTopLeft(find.text('B')), origin);
+        expect(tester.getTopLeft(find.text('Z')).dy, _itemExtent * 2);
+
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(state.transfers, isEmpty);
+        expect(state.left, ['A', 'B', 'C', 'D']);
+      }, variant: desktop);
+    }
+
+    testWidgets('stops scrolling the list', (tester) async {
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        wrapApp(child: _TestList(itemCount: 30, controller: controller)),
+      );
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('Item 0')),
+        kind: PointerDeviceKind.mouse,
+      );
+      await gesture.moveBy(const Offset(0, 100));
+      await tester.pump();
+      await gesture.moveTo(const Offset(30, 295));
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      expect(controller.offset, greaterThan(100));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      final offset = controller.offset;
+      await tester.pump(const Duration(seconds: 1));
+      expect(controller.offset, offset);
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(_order(tester).first, 'Item 0');
+      expect(tester.takeException(), isNull);
+    }, variant: desktop);
+
+    testWidgets('only handles Escape during the drag', (tester) async {
+      var escapes = 0;
+      await tester.pumpWidget(
+        wrapApp(
+          child: CallbackShortcuts(
+            bindings: {
+              const SingleActivator(LogicalKeyboardKey.escape): () => escapes++,
+            },
+            child: const Focus(autofocus: true, child: _TestLists()),
+          ),
+        ),
+      );
+      await tester.pump();
+      Future<void> pressEscape() =>
+          tester.sendKeyEvent(LogicalKeyboardKey.escape);
+
+      await pressEscape();
+      expect(escapes, 1);
+
+      var gesture = await _startDrag(tester, find.text('A'));
+      await pressEscape();
+      expect(escapes, 1);
+      await tester.pumpAndSettle();
+      await pressEscape();
+      expect(escapes, 2);
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      gesture = await _startDrag(tester, find.text('A'));
+      await gesture.up();
+      await tester.pumpAndSettle();
+      await pressEscape();
+      expect(escapes, 3);
+
+      // Removing the list ends the drag.
+      gesture = await _startDrag(tester, find.text('A'));
+      final state = tester.state<_TestListsState>(find.byType(_TestLists));
+      state.rebuild(() => state.showLeft = false);
+      await tester.pumpAndSettle();
+      await pressEscape();
+      expect(escapes, 4);
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }, variant: desktop);
+  });
 
   group('between lists', () {
     _TestListsState stateOf(WidgetTester tester) =>

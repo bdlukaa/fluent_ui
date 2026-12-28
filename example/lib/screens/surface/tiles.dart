@@ -235,7 +235,8 @@ ListView.builder(
         description(
           content: const Text(
             'Drag an item to move it, or focus it and press Alt + Shift + Up or '
-            'Down. On touch devices, long-press an item before dragging it.',
+            'Down. On touch devices, long-press an item before dragging it. '
+            'Press Escape or the right mouse button to cancel a drag.',
           ),
         ),
         CodeSnippetCard(
