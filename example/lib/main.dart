@@ -307,6 +307,10 @@ class _MyHomePageState extends State<MyHomePage> with WindowListener {
             title: const Text('Home'),
             body: const HomePage(),
           ),
+          PaneItem(
+            title: const Text('Theme'),
+            body: theming.ThemePage(),
+          ),
           PaneItemHeader(header: const Text('Controls')),
           PaneItemExpander(
             icon: const WindowsIcon(WindowsIcons.button_a),
