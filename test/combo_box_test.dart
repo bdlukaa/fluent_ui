@@ -14,6 +14,28 @@ List<ComboBoxItem<String>> _items({int count = 4}) => [
     ),
 ];
 
+const _boundaryKey = Key('boundary');
+
+Future<Color> _pixelAt(WidgetTester tester, Offset position) async {
+  final boundary = tester.renderObject<RenderRepaintBoundary>(
+    find.byKey(_boundaryKey),
+  );
+  final color = await tester.runAsync(() async {
+    final image = await boundary.toImage();
+    final bytes = await image.toByteData();
+    final offset =
+        (position.dy.floor() * image.width + position.dx.floor()) * 4;
+    image.dispose();
+    return Color.fromARGB(
+      bytes!.getUint8(offset + 3),
+      bytes.getUint8(offset),
+      bytes.getUint8(offset + 1),
+      bytes.getUint8(offset + 2),
+    );
+  });
+  return color!;
+}
+
 void main() {
   testWidgets('renders a placeholder and controlled selected value', (
     tester,
@@ -138,10 +160,9 @@ void main() {
   });
 
   testWidgets('popup shadow is not clipped', (tester) async {
-    const boundaryKey = Key('boundary');
     await tester.pumpWidget(
       RepaintBoundary(
-        key: boundaryKey,
+        key: _boundaryKey,
         child: wrapApp(
           child: Center(
             child: SizedBox(
@@ -157,26 +178,6 @@ void main() {
       ),
     );
 
-    Future<Color> pixelAt(Offset position) async {
-      final boundary = tester.renderObject<RenderRepaintBoundary>(
-        find.byKey(boundaryKey),
-      );
-      final color = await tester.runAsync(() async {
-        final image = await boundary.toImage();
-        final bytes = await image.toByteData();
-        final offset =
-            (position.dy.floor() * image.width + position.dx.floor()) * 4;
-        image.dispose();
-        return Color.fromARGB(
-          bytes!.getUint8(offset + 3),
-          bytes.getUint8(offset),
-          bytes.getUint8(offset + 1),
-          bytes.getUint8(offset + 2),
-        );
-      });
-      return color!;
-    }
-
     // Returns the visible area of the popup, in global coordinates.
     Rect revealedRect() {
       final finder = find.byKey(const Key('combo-box-popup-reveal'));
@@ -191,9 +192,9 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     final revealing = revealedRect();
-    final background = await pixelAt(const Offset(1, 1));
+    final background = await _pixelAt(tester, const Offset(1, 1));
     expect(
-      await pixelAt(revealing.bottomCenter + const Offset(0, 4)),
+      await _pixelAt(tester, revealing.bottomCenter + const Offset(0, 4)),
       isNot(background),
     );
 
@@ -201,8 +202,40 @@ void main() {
     final revealed = revealedRect();
     expect(revealed.height, greaterThan(revealing.height));
     expect(
-      await pixelAt(revealed.bottomCenter + const Offset(0, 4)),
+      await _pixelAt(tester, revealed.bottomCenter + const Offset(0, 4)),
       isNot(background),
+    );
+  });
+
+  testWidgets('popup border is painted in front of the content', (
+    tester,
+  ) async {
+    const borderColor = Color(0xFFFF0000);
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: _boundaryKey,
+        child: FluentApp(
+          theme: FluentThemeData(
+            resources: const ResourceDictionary.light(
+              surfaceStrokeColorFlyout: borderColor,
+            ),
+          ),
+          home: Center(
+            child: ComboBox<String>(items: _items(), onChanged: (_) {}),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byType(ComboBox<String>));
+    await tester.pumpAndSettle();
+    final popup = tester.getRect(
+      find.byKey(const Key('combo-box-popup-reveal')),
+    );
+    expect(await _pixelAt(tester, popup.centerLeft), borderColor);
+    expect(
+      await _pixelAt(tester, popup.centerLeft + const Offset(2, 0)),
+      isNot(borderColor),
     );
   });
 

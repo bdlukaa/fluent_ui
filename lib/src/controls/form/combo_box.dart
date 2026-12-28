@@ -490,10 +490,16 @@ class _ComboBoxPopupState<T> extends State<_ComboBoxPopup<T>> {
         painter: _ComboBoxRevealPainter(
           clipper: clipper,
           decoration: BoxDecoration(
-            border: Border.all(color: theme.resources.surfaceStrokeColorFlyout),
             borderRadius: const BorderRadius.all(kComboBoxRadius),
             boxShadow: kElevationToShadow[widget.elevation],
             color: widget.popupColor ?? theme.menuColor.withValues(alpha: 1),
+          ),
+        ),
+        foregroundPainter: _ComboBoxRevealPainter(
+          clipper: clipper,
+          decoration: BoxDecoration(
+            border: Border.all(color: theme.resources.surfaceStrokeColorFlyout),
+            borderRadius: const BorderRadius.all(kComboBoxRadius),
           ),
         ),
         child: ClipRect(

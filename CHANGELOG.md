@@ -11,6 +11,7 @@
 * fix: Complete the Arabic translation and correct the word order of the color picker value tooltip ([#1400](https://github.com/bdlukaa/fluent_ui/pull/1400))
 * fix: `CalendarView` shows every day of its display range ([#1398](https://github.com/bdlukaa/fluent_ui/pull/1398))
 * fix: `ComboBox` popup shadow is no longer clipped ([#1402](https://github.com/bdlukaa/fluent_ui/issues/1402))
+* fix: `ComboBox` popup border is no longer hidden behind its content ([#1404](https://github.com/bdlukaa/fluent_ui/issues/1404))
 
 ## 4.18.2+1
 
