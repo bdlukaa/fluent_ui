@@ -340,7 +340,7 @@ class _PasswordBoxState extends State<PasswordBox> {
     }
 
     focusNode!.removeListener(_handleFocusChange);
-    if (widget.focusNode != null) {
+    if (widget.focusNode == null) {
       focusNode!.dispose();
     }
     super.dispose();
