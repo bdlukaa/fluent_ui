@@ -87,7 +87,7 @@ class FluentShadowTokens with Diagnosticable {
   );
 
   /// Fluent 2 Light mode shadow ramp (shadow2 -> shadow64).
-  static const FluentShadowTokens fluentTwoLight = FluentShadowTokens(
+  static const FluentShadowTokens fluent2Light = FluentShadowTokens(
     elevation2: [
       BoxShadow(color: Color(0x1F000000), offset: Offset(0, 0), blurRadius: 2),
       BoxShadow(color: Color(0x24000000), offset: Offset(0, 1), blurRadius: 2),
@@ -123,7 +123,7 @@ class FluentShadowTokens with Diagnosticable {
   );
 
   /// Fluent 2 Dark mode shadow ramp (shadow2 -> shadow64).
-  static const FluentShadowTokens fluentTwoDark = FluentShadowTokens(
+  static const FluentShadowTokens fluent2Dark = FluentShadowTokens(
     elevation2: [
       BoxShadow(color: Color(0x3D000000), offset: Offset(0, 0), blurRadius: 2),
       BoxShadow(color: Color(0x47000000), offset: Offset(0, 1), blurRadius: 2),
@@ -159,7 +159,7 @@ class FluentShadowTokens with Diagnosticable {
   );
 
   /// Fluent 1 (Fabric / v8) Depths elevation scale (depth4 -> depth64).
-  static const FluentShadowTokens fluentOne = FluentShadowTokens(
+  static const FluentShadowTokens fluent1 = FluentShadowTokens(
     elevation2: [],
     elevation4: [
       BoxShadow(

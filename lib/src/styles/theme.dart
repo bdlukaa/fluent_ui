@@ -577,8 +577,8 @@ class FluentThemeData with Diagnosticable {
           FluentDesignSystem.winUI3 || FluentDesignSystem.auto =>
             isLight ? FluentShadowTokens.winUI3Light : FluentShadowTokens.winUI3Dark,
           FluentDesignSystem.fluent2 =>
-            isLight ? FluentShadowTokens.fluentTwoLight : FluentShadowTokens.fluentTwoDark,
-          FluentDesignSystem.fluent1 => FluentShadowTokens.fluentOne,
+            isLight ? FluentShadowTokens.fluent2Light : FluentShadowTokens.fluent2Dark,
+          FluentDesignSystem.fluent1 => FluentShadowTokens.fluent1,
         };
 
     final resolvedMotion = motion ??
