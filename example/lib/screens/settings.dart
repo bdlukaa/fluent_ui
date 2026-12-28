@@ -122,6 +122,50 @@ class _SettingsState extends State<Settings> with PageMixin {
         ),
         biggerSpacer,
         Text(
+          'Design System',
+          style: FluentTheme.of(context).typography.subtitle,
+        ),
+        description(
+          content: const Text(
+            'Selects the active Fluent design tokens (Auto uses WinUI 3 on '
+            'Windows and Fluent 2 on other platforms). Selecting a preset '
+            'also resets any custom Theme Page overrides to the default look.',
+          ),
+        ),
+        spacer,
+        RadioGroup<FluentDesignSystem>(
+          groupValue: appTheme.designSystem,
+          onChanged: (final value) {
+            if (value != null) {
+              appTheme.setDesignSystem(value);
+            }
+          },
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 8,
+            children: [
+              for (final system in FluentDesignSystem.values)
+                RadioButton<FluentDesignSystem>(
+                  value: system,
+                  content: Text(switch (system) {
+                    FluentDesignSystem.auto => 'Auto (Platform Adaptive)',
+                    FluentDesignSystem.winUI3 => 'WinUI 3 (Windows 11)',
+                    FluentDesignSystem.fluent2 => 'Fluent 2 (Fluent UI v9 / Web)',
+                    FluentDesignSystem.fluent1 => 'Fluent 1 (Fabric / Fluent UI v8)',
+                  }),
+                ),
+            ],
+          ),
+        ),
+        if (appTheme.applyCustomThemeToApp) ...[
+          spacer,
+          Button(
+            onPressed: () => appTheme.setDesignSystem(appTheme.designSystem),
+            child: const Text('Reset Custom Theme Overrides to Preset'),
+          ),
+        ],
+        biggerSpacer,
+        Text(
           'Navigation Pane Display Mode',
           style: FluentTheme.of(context).typography.subtitle,
         ),
