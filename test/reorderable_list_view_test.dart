@@ -356,6 +356,85 @@ void main() {
     expect(tester.takeException(), isAssertionError);
   });
 
+  group('the background of the dragged item', () {
+    Finder background(Color color) => find.byWidgetPredicate(
+      (widget) =>
+          widget is DecoratedBox &&
+          widget.decoration is ShapeDecoration &&
+          (widget.decoration as ShapeDecoration).color == color,
+    );
+
+    Future<TestGesture> dragFirst(
+      WidgetTester tester, {
+      required Widget Function(String item) itemBuilder,
+      Color? color,
+    }) async {
+      await tester.pumpWidget(
+        wrapApp(
+          child: ReorderableListView(
+            onReorderItem: (_, _) {},
+            draggedItemColor: color,
+            children: [
+              for (final item in ['A', 'B']) itemBuilder(item),
+            ],
+          ),
+        ),
+      );
+      return _startDrag(tester, find.text('A'), by: const Offset(0, 10));
+    }
+
+    testWidgets('matches a hovered ListTile', (tester) async {
+      const margin = EdgeInsets.all(8);
+      const shape = StadiumBorder();
+      final gesture = await dragFirst(
+        tester,
+        itemBuilder: (item) => ListTile(
+          key: ValueKey(item),
+          margin: margin,
+          shape: shape,
+          title: Text(item),
+          onPressed: () {},
+        ),
+      );
+      final color = FluentTheme.of(
+        tester.element(find.text('A')),
+      ).resources.subtleFillColorSecondary;
+      final finder = background(color);
+      expect(finder, findsOneWidget);
+      final decoration = tester.widget<DecoratedBox>(finder).decoration;
+      expect((decoration as ShapeDecoration).shape, shape);
+      // It follows the pointer with the item.
+      final tile = find.byKey(const ValueKey('A'));
+      expect(tester.getRect(finder), margin.deflateRect(tester.getRect(tile)));
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      await gesture.moveTo(const Offset(790, 590));
+      await tester.pumpAndSettle();
+      expect(finder, findsNothing);
+    }, variant: desktop);
+
+    testWidgets('can be customized and fills other items', (tester) async {
+      const color = Color(0xFF123456);
+      final gesture = await dragFirst(
+        tester,
+        color: color,
+        itemBuilder: (item) => SizedBox(
+          key: ValueKey(item),
+          height: _itemExtent,
+          child: Text(item),
+        ),
+      );
+      expect(
+        tester.getRect(background(color)),
+        tester.getRect(find.byKey(const ValueKey('A'))),
+      );
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(background(color), findsNothing);
+    }, variant: desktop);
+  });
+
   group('visuals', () {
     void expectIdle(WidgetTester tester) {
       for (var i = 0; i < 4; i++) {

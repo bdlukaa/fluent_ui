@@ -145,6 +145,7 @@ class ReorderableListView extends StatefulWidget {
     this.onItemReceived,
     this.showMoveLabel = true,
     this.moveLabel,
+    this.draggedItemColor,
     this.buildDefaultDragHandles = true,
     this.padding,
     this.scrollDirection = Axis.vertical,
@@ -171,6 +172,7 @@ class ReorderableListView extends StatefulWidget {
     this.onItemReceived,
     this.showMoveLabel = true,
     this.moveLabel,
+    this.draggedItemColor,
     this.buildDefaultDragHandles = true,
     this.padding,
     this.scrollDirection = Axis.vertical,
@@ -269,6 +271,16 @@ class ReorderableListView extends StatefulWidget {
   ///  * [showMoveLabel], which can be used to hide the label.
   final Widget? moveLabel;
 
+  /// The color displayed behind an item of this list while it is dragged.
+  ///
+  /// It follows the [ListTile.shape] and the [ListTile.margin] of the item if it
+  /// is a [ListTile]. Otherwise, it fills the whole item with the default shape
+  /// of a tile.
+  ///
+  /// If null, defaults to [ResourceDictionary.subtleFillColorSecondary], which
+  /// is the color of a hovered [ListTile]. Use a transparent color to remove it.
+  final Color? draggedItemColor;
+
   /// Whether the whole item can be used to drag it.
   ///
   /// If false, wrap a part of the item in a [ReorderableDragStartListener] or
@@ -323,6 +335,9 @@ class ReorderableListView extends StatefulWidget {
           defaultValue: true,
           ifFalse: 'no default drag handles',
         ),
+      )
+      ..add(
+        ColorProperty('draggedItemColor', draggedItemColor, defaultValue: null),
       )
       ..add(DiagnosticsProperty('padding', padding, defaultValue: null))
       ..add(
@@ -755,7 +770,16 @@ class _ReorderableListViewState extends State<ReorderableListView>
               ],
             );
           },
-          child: content,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              _DraggedItemBackground(
+                item: content.child,
+                color: widget.draggedItemColor,
+              ),
+              content,
+            ],
+          ),
         ),
       ),
     );
@@ -797,6 +821,33 @@ class _ReorderableListViewState extends State<ReorderableListView>
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The background of the dragged item.
+///
+/// The item does not react to the pointer while it is dragged, so it would lose
+/// the background it had when it was hovered.
+class _DraggedItemBackground extends StatelessWidget {
+  const _DraggedItemBackground({required this.item, required this.color});
+
+  final Widget item;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final (shape, margin) = switch (item) {
+      ListTile(:final shape, :final margin) => (shape, margin),
+      _ => (kDefaultListTileShape, null),
+    };
+    return Container(
+      margin: margin,
+      decoration: ShapeDecoration(
+        shape: shape,
+        color:
+            color ?? FluentTheme.of(context).resources.subtleFillColorSecondary,
       ),
     );
   }
