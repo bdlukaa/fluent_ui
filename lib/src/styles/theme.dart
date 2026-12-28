@@ -745,6 +745,7 @@ class FluentThemeData with Diagnosticable {
   factory FluentThemeData.auto({
     Brightness? brightness,
     AccentColor? accentColor,
+    VisualDensity? visualDensity,
     double neutralTintAmount = 0.0,
     Color? neutralTintColor,
     bool highContrast = false,
@@ -755,6 +756,7 @@ class FluentThemeData with Diagnosticable {
       designSystem: FluentDesignSystem.auto,
       brightness: brightness,
       accentColor: accentColor,
+      visualDensity: visualDensity,
       neutralTintAmount: neutralTintAmount,
       neutralTintColor: neutralTintColor,
       highContrast: highContrast,
@@ -767,6 +769,7 @@ class FluentThemeData with Diagnosticable {
   factory FluentThemeData.winUI3({
     Brightness? brightness,
     AccentColor? accentColor,
+    VisualDensity? visualDensity,
     double neutralTintAmount = 0.0,
     Color? neutralTintColor,
     bool highContrast = false,
@@ -777,6 +780,7 @@ class FluentThemeData with Diagnosticable {
       designSystem: FluentDesignSystem.winUI3,
       brightness: brightness,
       accentColor: accentColor,
+      visualDensity: visualDensity,
       neutralTintAmount: neutralTintAmount,
       neutralTintColor: neutralTintColor,
       highContrast: highContrast,
@@ -789,6 +793,7 @@ class FluentThemeData with Diagnosticable {
   factory FluentThemeData.fluent2({
     Brightness? brightness,
     AccentColor? accentColor,
+    VisualDensity? visualDensity,
     double neutralTintAmount = 0.0,
     Color? neutralTintColor,
     bool highContrast = false,
@@ -799,6 +804,7 @@ class FluentThemeData with Diagnosticable {
       designSystem: FluentDesignSystem.fluent2,
       brightness: brightness,
       accentColor: accentColor,
+      visualDensity: visualDensity,
       neutralTintAmount: neutralTintAmount,
       neutralTintColor: neutralTintColor,
       highContrast: highContrast,
@@ -811,6 +817,7 @@ class FluentThemeData with Diagnosticable {
   factory FluentThemeData.fluent1({
     Brightness? brightness,
     AccentColor? accentColor,
+    VisualDensity? visualDensity,
     double neutralTintAmount = 0.0,
     Color? neutralTintColor,
     bool highContrast = false,
@@ -821,6 +828,7 @@ class FluentThemeData with Diagnosticable {
       designSystem: FluentDesignSystem.fluent1,
       brightness: brightness,
       accentColor: accentColor,
+      visualDensity: visualDensity,
       neutralTintAmount: neutralTintAmount,
       neutralTintColor: neutralTintColor,
       highContrast: highContrast,
