@@ -100,6 +100,9 @@ class _TestListsState extends State<_TestLists> {
     const ValueKey('right'): widget.right.toList(),
   };
   final transfers = <(Key?, int, int)>[];
+
+  /// How the drags of the items of each list started and ended.
+  final events = <String>[];
   bool showLeft = true;
   bool showRight = true;
 
@@ -123,12 +126,16 @@ class _TestListsState extends State<_TestLists> {
       controller: controller,
       showMoveLabel: showMoveLabel,
       moveLabel: moveLabel,
+      onReorderStart: (index) => events.add('${key.value} start $index'),
+      onReorderEnd: (index) => events.add('${key.value} end $index'),
+      onReorderCancel: () => events.add('${key.value} cancel'),
       itemCount: items.length,
       onReorderItem: (oldIndex, newIndex) =>
           setState(() => items.insert(newIndex, items.removeAt(oldIndex))),
       onItemReceived: acceptsItems
           ? (source, oldIndex, newIndex) {
               transfers.add((source, oldIndex, newIndex));
+              events.add('${key.value} received');
               setState(
                 () => items.insert(newIndex, lists[source]!.removeAt(oldIndex)),
               );
@@ -879,6 +886,7 @@ void main() {
                   moves.add((oldIndex, newIndex)),
               onReorderStart: (index) => events.add('start $index'),
               onReorderEnd: (index) => events.add('end $index'),
+              onReorderCancel: () => events.add('cancel'),
               children: [
                 for (var i = 0; i < 4; i++)
                   SizedBox(
@@ -918,14 +926,14 @@ void main() {
         await gesture.up();
         await tester.pumpAndSettle();
         expect(moves, isEmpty);
-        expect(events, ['start 0']);
+        expect(events, ['start 0', 'cancel']);
 
         // The items can still be dragged.
         final nextGesture = await _startDrag(tester, find.text('Item 0'));
         await nextGesture.up();
         await tester.pumpAndSettle();
         expect(moves, [(0, 1)]);
-        expect(events, ['start 0', 'start 0', 'end 1']);
+        expect(events, ['start 0', 'cancel', 'start 0', 'end 1']);
       }, variant: desktop);
 
       testWidgets('with $name over another list closes its gap', (
@@ -1182,6 +1190,111 @@ void main() {
         expect(stateOf(tester).right, ['X', 'Y', 'Z']);
       }, variant: desktop);
     }
+
+    group('a drag ends with a single event', () {
+      Future<(_TestListsState, TestGesture)> startDrag(
+        WidgetTester tester, {
+        Offset by = const Offset(250, 0),
+      }) async {
+        await tester.pumpWidget(wrapApp(child: const _TestLists()));
+        final gesture = await _startDrag(tester, find.text('B'), by: by);
+        final state = stateOf(tester);
+        expect(state.events, ['left start 1']);
+        return (state, gesture);
+      }
+
+      Future<void> expectEvent(
+        WidgetTester tester,
+        _TestListsState state,
+        String event,
+      ) async {
+        await tester.pumpAndSettle();
+        expect(state.events, ['left start 1', event]);
+        expect(tester.takeException(), isNull);
+      }
+
+      testWidgets('when dropped in its list', (tester) async {
+        final (state, gesture) = await startDrag(
+          tester,
+          by: const Offset(0, _itemExtent * 1.2),
+        );
+        await gesture.up();
+        await expectEvent(tester, state, 'left end 2');
+      }, variant: desktop);
+
+      testWidgets('when dropped in another list', (tester) async {
+        final (state, gesture) = await startDrag(tester);
+        await gesture.up();
+        await expectEvent(tester, state, 'right received');
+      }, variant: desktop);
+
+      testWidgets('when dropped outside of the lists', (tester) async {
+        final (state, gesture) = await startDrag(
+          tester,
+          by: const Offset(550, 0),
+        );
+        await gesture.up();
+        await tester.pump();
+        // The item is still moving back.
+        expect(state.events, ['left start 1']);
+        await expectEvent(tester, state, 'left cancel');
+      }, variant: desktop);
+
+      testWidgets('when canceled over another list', (tester) async {
+        final (state, gesture) = await startDrag(tester);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await expectEvent(tester, state, 'left cancel');
+        await gesture.up();
+        await expectEvent(tester, state, 'left cancel');
+      }, variant: desktop);
+
+      testWidgets('when the pointer is canceled', (tester) async {
+        final (state, gesture) = await startDrag(tester);
+        await gesture.cancel();
+        await expectEvent(tester, state, 'left cancel');
+      }, variant: desktop);
+
+      for (final isSettling in [false, true]) {
+        testWidgets('when the item is removed, settling: $isSettling', (
+          tester,
+        ) async {
+          final (state, gesture) = await startDrag(
+            tester,
+            // Not aligned with the gap, so that the item has to settle.
+            by: const Offset(250, 10),
+          );
+          if (isSettling) {
+            await gesture.up();
+            await tester.pump(const Duration(milliseconds: 10));
+            expect(state.events, ['left start 1']);
+          }
+          state.rebuild(() => state.left.remove('B'));
+          await expectEvent(tester, state, 'left cancel');
+          if (!isSettling) await gesture.up();
+          await expectEvent(tester, state, 'left cancel');
+        }, variant: desktop);
+
+        testWidgets('when the target is removed, settling: $isSettling', (
+          tester,
+        ) async {
+          final (state, gesture) = await startDrag(
+            tester,
+            // Not aligned with the gap, so that the item has to settle.
+            by: const Offset(250, 10),
+          );
+          if (isSettling) {
+            await gesture.up();
+            await tester.pump(const Duration(milliseconds: 10));
+            expect(state.events, ['left start 1']);
+          }
+          state.rebuild(() => state.showRight = false);
+          await tester.pump();
+          if (!isSettling) await gesture.up();
+          await expectEvent(tester, state, 'left cancel');
+          expect(state.left, ['A', 'B', 'C', 'D']);
+        }, variant: desktop);
+      }
+    });
 
     group('the move label', () {
       final label = find.text('Move');

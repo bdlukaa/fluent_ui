@@ -140,6 +140,7 @@ class ReorderableListView extends StatefulWidget {
     super.key,
     this.onReorderStart,
     this.onReorderEnd,
+    this.onReorderCancel,
     this.group,
     this.onItemReceived,
     this.showMoveLabel = true,
@@ -165,6 +166,7 @@ class ReorderableListView extends StatefulWidget {
     super.key,
     this.onReorderStart,
     this.onReorderEnd,
+    this.onReorderCancel,
     this.group,
     this.onItemReceived,
     this.showMoveLabel = true,
@@ -203,9 +205,26 @@ class ReorderableListView extends StatefulWidget {
   ///
   /// Use [onReorderItem] to update the items.
   ///
-  /// This is not called when the drag is canceled, when the item is moved to
-  /// another list, nor when it is moved with the keyboard.
+  /// This is not called when the item is moved with the keyboard.
+  ///
+  /// See also:
+  ///
+  ///  * [onReorderCancel], called instead when the drag is canceled.
+  ///  * [onItemReceived], called instead on the other list when the item is
+  ///    moved to it.
   final ValueChanged<int>? onReorderEnd;
+
+  /// Called when an item of this list was dragged, but not moved.
+  ///
+  /// This happens when the item is dropped outside of the lists that accept it,
+  /// when the user cancels the drag with `Escape` or the right mouse button, and
+  /// when the item is removed from this list while it is dragged.
+  ///
+  /// Like [onReorderEnd], this is called when the item is back in its place. It
+  /// can be used to undo what was done in [onReorderStart].
+  ///
+  /// This is not called if this list is removed during the drag.
+  final VoidCallback? onReorderCancel;
 
   /// Identifies the lists that can exchange items.
   ///
@@ -1305,7 +1324,11 @@ class _ReorderDrag extends ChangeNotifier implements Drag {
   }
 
   @override
-  void cancel() => _finish();
+  void cancel() {
+    if (_finished) return;
+    _finish();
+    source.widget.onReorderCancel?.call();
+  }
 
   /// Moves the item to its new position at the end of the frame.
   ///
@@ -1326,9 +1349,14 @@ class _ReorderDrag extends ChangeNotifier implements Drag {
     final sourceKey = source.widget.key;
     // Null if the item no longer exists.
     final index = source._indexOf(itemKey, _index);
-    _finish();
+    if (index == null ||
+        target == null ||
+        !target.mounted ||
+        !target._accepts(this)) {
+      return cancel();
+    }
 
-    if (index == null || target == null || !target.mounted) return;
+    _finish();
     if (target != source) {
       target.widget.onItemReceived?.call(sourceKey, index, _insertIndex);
       return;
