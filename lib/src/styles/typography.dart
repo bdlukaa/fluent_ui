@@ -36,60 +36,63 @@ import 'package:flutter/foundation.dart';
 ///  * [FluentThemeData.typography], where this is configured
 ///  * <https://learn.microsoft.com/en-us/windows/apps/design/signature-experiences/typography>
 class Typography with Diagnosticable {
-  /// The largest text style, used for hero moments and display text.
-  ///
-  /// 68px semibold with 92px line height.
+  /// The style for the largest text on the screen (`68/92px`).
   final TextStyle? display;
 
-  /// A large title style for prominent headings.
-  ///
-  /// 40px semibold with 52px line height. Avoid using if text needs to wrap.
+  /// The style for hero display headers (`52/64px` — Fluent 2 `hero700`/`800`).
+  final TextStyle? hero;
+
+  /// The style for large titles (`40/52px` — Fluent 2 `largeTitle`).
   final TextStyle? titleLarge;
 
-  /// The standard title style for page and section headers.
-  ///
-  /// 28px semibold with 36px line height.
+  /// The style for primary section titles (`32/40px` — Fluent 2 `title1`).
+  final TextStyle? title1;
+
+  /// The style for standard titles (`28/36px` — Fluent 2 `title2`).
   final TextStyle? title;
 
-  /// A secondary heading style below [title].
-  ///
-  /// 20px semibold with 28px line height.
+  /// The style for compact titles (`24/32px` — Fluent 2 `title3`).
+  final TextStyle? title3;
+
+  /// The style for subtitles (`20/28px` — Fluent 2 `subtitle1`).
   final TextStyle? subtitle;
 
-  /// A larger body text style for emphasized content.
-  ///
-  /// 18px regular with 24px line height.
+  /// The style for compact subtitles (`16/22px` Semibold — Fluent 2 `subtitle2`).
+  final TextStyle? subtitle2;
+
+  /// The style for emphasized body text (`18/24px` WinUI 3; `16/22px` Fluent 2 `body2`).
   final TextStyle? bodyLarge;
 
-  /// An emphasized body text style for important content.
-  ///
-  /// 14px semibold with 20px line height. Use for labels or emphasized text.
+  /// The style for bold body text (`14/20px` Semibold — Fluent 2 `body1Strong`).
   final TextStyle? bodyStrong;
 
-  /// The default body text style for most content.
-  ///
-  /// 14px regular with 20px line height. Use this for the majority of text.
+  /// The default text style for body content (`14/20px` Regular — Fluent 2 `body1`).
   final TextStyle? body;
 
-  /// The smallest text style for supplementary information.
-  ///
-  /// 12px regular with 16px line height. Avoid using for primary actions
-  /// or long strings as it may be difficult to read.
+  /// The style for small, secondary text (`12/16px` — Fluent 2 `caption1`).
   final TextStyle? caption;
 
-  /// Creates a new [Typography]. To create the default typography, use [Typography.defaultTypography]
+  /// The style for micro captions and badges (`10/14px` — Fluent 2 `caption2`).
+  final TextStyle? caption2;
+
+  /// Creates a new [Typography] instance with the given text styles.
   const Typography.raw({
     this.display,
+    this.hero,
     this.titleLarge,
+    this.title1,
     this.title,
+    this.title3,
     this.subtitle,
+    this.subtitle2,
     this.bodyLarge,
     this.bodyStrong,
     this.body,
     this.caption,
+    this.caption2,
   });
 
-  /// Creates a typography with the Windows 11 type ramp values.
+  /// Creates a typography with the default WinUI 3 values.
   ///
   /// The text color is determined by [brightness] or [color]:
   ///
@@ -104,66 +107,87 @@ class Typography with Diagnosticable {
       brightness != null || color != null,
       'Either brightness or color must be provided',
     );
-    // If color is null, brightness will not be null
     color ??= brightness == Brightness.light
         ? const Color(0xE4000000)
         : Colors.white;
     return Typography.raw(
-      // Display: 68/92 epx, Semibold
       display: TextStyle(
         fontSize: 68,
         height: 92 / 68,
         color: color,
         fontWeight: FontWeight.w600,
       ),
-      // Title Large: 40/52 epx, Semibold
+      hero: TextStyle(
+        fontSize: 52,
+        height: 64 / 52,
+        color: color,
+        fontWeight: FontWeight.w600,
+      ),
       titleLarge: TextStyle(
         fontSize: 40,
         height: 52 / 40,
         color: color,
         fontWeight: FontWeight.w600,
       ),
-      // Title: 28/36 epx, Semibold
+      title1: TextStyle(
+        fontSize: 32,
+        height: 40 / 32,
+        color: color,
+        fontWeight: FontWeight.w600,
+      ),
       title: TextStyle(
         fontSize: 28,
         height: 36 / 28,
         color: color,
         fontWeight: FontWeight.w600,
       ),
-      // Subtitle: 20/28 epx, Semibold
+      title3: TextStyle(
+        fontSize: 24,
+        height: 32 / 24,
+        color: color,
+        fontWeight: FontWeight.w600,
+      ),
       subtitle: TextStyle(
         fontSize: 20,
         height: 28 / 20,
         color: color,
         fontWeight: FontWeight.w600,
       ),
-      // Body Large: 18/24 epx, Regular
+      subtitle2: TextStyle(
+        fontSize: 16,
+        height: 22 / 16,
+        color: color,
+        fontWeight: FontWeight.w600,
+      ),
       bodyLarge: TextStyle(
         fontSize: 18,
         height: 24 / 18,
         color: color,
-        fontWeight: FontWeight.normal,
+        fontWeight: FontWeight.w400,
       ),
-      // Body Strong: 14/20 epx, Semibold
       bodyStrong: TextStyle(
         fontSize: 14,
         height: 20 / 14,
         color: color,
         fontWeight: FontWeight.w600,
       ),
-      // Body: 14/20 epx, Regular
       body: TextStyle(
         fontSize: 14,
         height: 20 / 14,
         color: color,
-        fontWeight: FontWeight.normal,
+        fontWeight: FontWeight.w400,
       ),
-      // Caption: 12/16 epx, Regular
       caption: TextStyle(
         fontSize: 12,
         height: 16 / 12,
         color: color,
         fontWeight: FontWeight.w300,
+      ),
+      caption2: TextStyle(
+        fontSize: 10,
+        height: 14 / 10,
+        color: color,
+        fontWeight: FontWeight.w400,
       ),
     );
   }
@@ -190,9 +214,21 @@ class Typography with Diagnosticable {
         color: color,
         fontWeight: FontWeight.w600,
       ),
+      hero: TextStyle(
+        fontSize: 52,
+        height: 64 / 52,
+        color: color,
+        fontWeight: FontWeight.w600,
+      ),
       titleLarge: TextStyle(
         fontSize: 40,
         height: 52 / 40,
+        color: color,
+        fontWeight: FontWeight.w600,
+      ),
+      title1: TextStyle(
+        fontSize: 32,
+        height: 40 / 32,
         color: color,
         fontWeight: FontWeight.w600,
       ),
@@ -202,9 +238,21 @@ class Typography with Diagnosticable {
         color: color,
         fontWeight: FontWeight.w600,
       ),
+      title3: TextStyle(
+        fontSize: 24,
+        height: 32 / 24,
+        color: color,
+        fontWeight: FontWeight.w600,
+      ),
       subtitle: TextStyle(
         fontSize: 20,
         height: 28 / 20,
+        color: color,
+        fontWeight: FontWeight.w600,
+      ),
+      subtitle2: TextStyle(
+        fontSize: 16,
+        height: 22 / 16,
         color: color,
         fontWeight: FontWeight.w600,
       ),
@@ -229,6 +277,12 @@ class Typography with Diagnosticable {
       caption: TextStyle(
         fontSize: 12,
         height: 16 / 12,
+        color: color,
+        fontWeight: FontWeight.w400,
+      ),
+      caption2: TextStyle(
+        fontSize: 10,
+        height: 14 / 10,
         color: color,
         fontWeight: FontWeight.w400,
       ),
@@ -253,9 +307,21 @@ class Typography with Diagnosticable {
         color: color,
         fontWeight: FontWeight.w600,
       ),
+      hero: TextStyle(
+        fontSize: 32,
+        height: 40 / 32,
+        color: color,
+        fontWeight: FontWeight.w600,
+      ),
       titleLarge: TextStyle(
         fontSize: 28,
         height: 36 / 28,
+        color: color,
+        fontWeight: FontWeight.w600,
+      ),
+      title1: TextStyle(
+        fontSize: 24,
+        height: 32 / 24,
         color: color,
         fontWeight: FontWeight.w600,
       ),
@@ -265,9 +331,21 @@ class Typography with Diagnosticable {
         color: color,
         fontWeight: FontWeight.w600,
       ),
+      title3: TextStyle(
+        fontSize: 18,
+        height: 24 / 18,
+        color: color,
+        fontWeight: FontWeight.w600,
+      ),
       subtitle: TextStyle(
         fontSize: 16,
         height: 22 / 16,
+        color: color,
+        fontWeight: FontWeight.w600,
+      ),
+      subtitle2: TextStyle(
+        fontSize: 14,
+        height: 20 / 14,
         color: color,
         fontWeight: FontWeight.w600,
       ),
@@ -292,6 +370,12 @@ class Typography with Diagnosticable {
       caption: TextStyle(
         fontSize: 12,
         height: 16 / 12,
+        color: color,
+        fontWeight: FontWeight.w400,
+      ),
+      caption2: TextStyle(
+        fontSize: 10,
+        height: 14 / 10,
         color: color,
         fontWeight: FontWeight.w400,
       ),
