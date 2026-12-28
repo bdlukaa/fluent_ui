@@ -4,6 +4,7 @@
 * fix: `DatePicker` keeps a valid date when the year changes and stays within the months allowed by `startDate` and `endDate` ([#1396](https://github.com/bdlukaa/fluent_ui/pull/1396))
 * fix: Complete the Arabic translation and correct the word order of the color picker value tooltip ([#1400](https://github.com/bdlukaa/fluent_ui/pull/1400))
 * fix: `CalendarView` shows every day of its display range ([#1398](https://github.com/bdlukaa/fluent_ui/pull/1398))
+* fix: `ComboBox` popup shadow is no longer clipped ([#1402](https://github.com/bdlukaa/fluent_ui/issues/1402))
 
 ## 4.18.2+1
 
