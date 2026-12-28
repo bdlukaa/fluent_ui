@@ -51,6 +51,9 @@ class FluentLocalizationsBe extends FluentLocalizations {
   String get pasteActionLabel => 'Уставіць';
 
   @override
+  String get moveActionLabel => 'Перамясціць';
+
+  @override
   String get selectAllActionLabel => 'Вылучыць усе';
 
   @override

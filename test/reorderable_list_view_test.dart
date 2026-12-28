@@ -75,6 +75,8 @@ class _TestLists extends StatefulWidget {
     this.leftController,
     this.left = const ['A', 'B', 'C', 'D'],
     this.itemBuilder,
+    this.showRightLabel = true,
+    this.rightLabel,
   });
 
   final List<String> right;
@@ -85,6 +87,8 @@ class _TestLists extends StatefulWidget {
   final ScrollController? rightController;
   final ScrollController? leftController;
   final Widget Function(String item)? itemBuilder;
+  final bool showRightLabel;
+  final Widget? rightLabel;
 
   @override
   State<_TestLists> createState() => _TestListsState();
@@ -109,12 +113,16 @@ class _TestListsState extends State<_TestLists> {
     required Object? group,
     required bool acceptsItems,
     ScrollController? controller,
+    bool showMoveLabel = true,
+    Widget? moveLabel,
   }) {
     final items = lists[key]!;
     return ReorderableListView.builder(
       key: key,
       group: group,
       controller: controller,
+      showMoveLabel: showMoveLabel,
+      moveLabel: moveLabel,
       itemCount: items.length,
       onReorderItem: (oldIndex, newIndex) =>
           setState(() => items.insert(newIndex, items.removeAt(oldIndex))),
@@ -163,6 +171,8 @@ class _TestListsState extends State<_TestLists> {
                       group: widget.rightGroup,
                       acceptsItems: widget.rightAcceptsItems,
                       controller: widget.rightController,
+                      showMoveLabel: widget.showRightLabel,
+                      moveLabel: widget.rightLabel,
                     )
                   : null,
             ),
@@ -1172,6 +1182,185 @@ void main() {
         expect(stateOf(tester).right, ['X', 'Y', 'Z']);
       }, variant: desktop);
     }
+
+    group('the move label', () {
+      final label = find.text('Move');
+
+      testWidgets('is only displayed over another list', (tester) async {
+        await tester.pumpWidget(wrapApp(child: const _TestLists()));
+        final gesture = await _startDrag(tester, find.text('B'));
+        expect(label, findsNothing);
+
+        const pointer = Offset(350, 180);
+        await gesture.moveTo(pointer);
+        await tester.pump();
+        final rect = tester.getRect(label);
+        expect(rect.center.dx, moreOrLessEquals(pointer.dx, epsilon: 1));
+        expect(rect.bottom, lessThan(pointer.dy));
+        expect(rect.bottom, greaterThan(pointer.dy - 40));
+
+        // Over neither of the lists.
+        await gesture.moveTo(const Offset(600, 180));
+        await tester.pump();
+        expect(label, findsNothing);
+
+        await gesture.moveTo(pointer);
+        await tester.pump();
+        expect(label, findsOneWidget);
+        await gesture.moveTo(const Offset(100, 180));
+        await tester.pump();
+        expect(label, findsNothing);
+
+        await gesture.moveTo(pointer);
+        await tester.pump();
+        await gesture.up();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 10));
+        expect(label, findsNothing);
+        await tester.pumpAndSettle();
+        expect(label, findsNothing);
+      }, variant: desktop);
+
+      testWidgets('is hidden over a list that does not accept items', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          wrapApp(child: const _TestLists(rightAcceptsItems: false)),
+        );
+        final gesture = await _startDrag(tester, find.text('B'));
+        await gesture.moveTo(const Offset(350, 180));
+        await tester.pump();
+        expect(label, findsNothing);
+        await gesture.up();
+        await tester.pumpAndSettle();
+      }, variant: desktop);
+
+      testWidgets('is hidden when the drag is canceled', (tester) async {
+        await tester.pumpWidget(wrapApp(child: const _TestLists()));
+        final gesture = await _startDrag(tester, find.text('B'));
+        await gesture.moveTo(const Offset(350, 180));
+        await tester.pump();
+        expect(label, findsOneWidget);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pump();
+        expect(label, findsNothing);
+        await tester.pumpAndSettle();
+        await gesture.up();
+      }, variant: desktop);
+
+      testWidgets('is hidden when the target is removed', (tester) async {
+        await tester.pumpWidget(wrapApp(child: const _TestLists()));
+        final gesture = await _startDrag(tester, find.text('B'));
+        await gesture.moveTo(const Offset(350, 180));
+        await tester.pump();
+        expect(label, findsOneWidget);
+        final state = stateOf(tester);
+        state.rebuild(() => state.showRight = false);
+        await tester.pumpAndSettle();
+        expect(label, findsNothing);
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }, variant: desktop);
+
+      testWidgets('stays inside of the window', (tester) async {
+        await tester.pumpWidget(wrapApp(child: const _TestLists()));
+        final gesture = await _startDrag(tester, find.text('B'));
+        await gesture.moveTo(const Offset(350, 3));
+        await tester.pump();
+        expect(tester.getRect(label).top, greaterThan(3));
+        await gesture.up();
+        await tester.pumpAndSettle();
+      }, variant: desktop);
+
+      testWidgets('is translated and follows the tooltip theme', (
+        tester,
+      ) async {
+        const style = TextStyle(fontSize: 20, color: Color(0xFF123456));
+        const decoration = BoxDecoration(color: Color(0xFF654321));
+        await tester.pumpWidget(
+          wrapApp(
+            child: Builder(
+              builder: (context) => Localizations.override(
+                context: context,
+                locale: const Locale('fr'),
+                child: const TooltipTheme(
+                  data: TooltipThemeData(
+                    textStyle: style,
+                    decoration: decoration,
+                  ),
+                  child: _TestLists(),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final gesture = await _startDrag(tester, find.text('B'));
+        await gesture.moveTo(const Offset(350, 180));
+        await tester.pump();
+        final text = find.text('D\u00e9placer');
+        final textStyle = DefaultTextStyle.of(tester.element(text)).style;
+        expect(textStyle.fontSize, 20);
+        expect(textStyle.color, const Color(0xFF123456));
+        expect(
+          find.ancestor(
+            of: text,
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is DecoratedBox && widget.decoration == decoration,
+            ),
+          ),
+          findsOneWidget,
+        );
+        await gesture.up();
+        await tester.pumpAndSettle();
+      }, variant: desktop);
+
+      testWidgets('is configured by the list under the pointer', (
+        tester,
+      ) async {
+        Future<void> pumpLists({bool show = true, Widget? customLabel}) {
+          return tester.pumpWidget(
+            wrapApp(
+              child: _TestLists(showRightLabel: show, rightLabel: customLabel),
+            ),
+          );
+        }
+
+        const customLabel = Text('Add to favorites');
+        await pumpLists(customLabel: customLabel);
+        var gesture = await dragToRight(
+          tester,
+          find.text('B'),
+          const Offset(50, 80),
+        );
+        expect(find.byWidget(customLabel), findsOneWidget);
+        expect(label, findsNothing);
+
+        // The label is updated during the drag.
+        await pumpLists();
+        await tester.pump();
+        expect(find.byWidget(customLabel), findsNothing);
+        expect(label, findsOneWidget);
+        await pumpLists(show: false, customLabel: customLabel);
+        await tester.pump();
+        expect(find.byWidget(customLabel), findsNothing);
+        expect(label, findsNothing);
+        await gesture.up();
+        await tester.pumpAndSettle();
+
+        // The other list still displays its own label.
+        gesture = await _startDrag(
+          tester,
+          find.text('X'),
+          by: const Offset(-250, 80),
+        );
+        expect(label, findsOneWidget);
+        await gesture.up();
+        await tester.pumpAndSettle();
+      }, variant: desktop);
+    });
 
     testWidgets('scrolls a narrower target near its edge', (tester) async {
       final controller = ScrollController();

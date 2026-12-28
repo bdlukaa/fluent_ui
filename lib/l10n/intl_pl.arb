@@ -14,6 +14,7 @@
   "cutActionLabel": "Wytnij",
   "copyActionLabel": "Kopiuj",
   "pasteActionLabel": "Wklej",
+  "moveActionLabel": "Przenieś",
   "selectAllActionLabel": "Zaznacz wszystko",
   "newTabLabel": "Nowa zakładka",
   "closeTabLabelSuffix": "Zamknij zakładkę",

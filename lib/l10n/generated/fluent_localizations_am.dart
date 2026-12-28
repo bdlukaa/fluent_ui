@@ -51,6 +51,9 @@ class FluentLocalizationsAm extends FluentLocalizations {
   String get pasteActionLabel => 'ለጥፍ';
 
   @override
+  String get moveActionLabel => 'አንቀሳቅስ';
+
+  @override
   String get selectAllActionLabel => 'ሁሉንም ይምረጡ';
 
   @override

@@ -301,7 +301,8 @@ ReorderableListView.builder(
           content: const Text(
             'Drag an item within a list to reorder it, or drop it in the other '
             'list to move it. Only the lists with the same group can exchange '
-            'items.',
+            'items. Each list can customize the label displayed when an item is '
+            'dragged over it.',
           ),
         ),
         CodeSnippetCard(
@@ -318,6 +319,9 @@ Row(
         child: ReorderableListView.builder(
           key: listKey,
           group: 'contacts',
+          moveLabel: listKey == const ValueKey('favorites')
+              ? const Text('Add to favorites')
+              : null,
           itemCount: items.length,
           onReorderItem: (oldIndex, newIndex) {
             setState(() {
@@ -357,6 +361,9 @@ Row(
                       child: ReorderableListView.builder(
                         key: listKey,
                         group: 'contacts',
+                        moveLabel: listKey == const ValueKey('favorites')
+                            ? const Text('Add to favorites')
+                            : null,
                         itemCount: items.length,
                         onReorderItem: (oldIndex, newIndex) {
                           setState(() {

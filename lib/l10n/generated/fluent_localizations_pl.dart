@@ -51,6 +51,9 @@ class FluentLocalizationsPl extends FluentLocalizations {
   String get pasteActionLabel => 'Wklej';
 
   @override
+  String get moveActionLabel => 'Przenieś';
+
+  @override
   String get selectAllActionLabel => 'Zaznacz wszystko';
 
   @override

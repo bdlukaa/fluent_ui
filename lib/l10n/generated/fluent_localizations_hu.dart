@@ -51,6 +51,9 @@ class FluentLocalizationsHu extends FluentLocalizations {
   String get pasteActionLabel => 'Beillesztés';
 
   @override
+  String get moveActionLabel => 'Áthelyezés';
+
+  @override
   String get selectAllActionLabel => 'Mind kijelölése';
 
   @override

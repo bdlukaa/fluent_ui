@@ -51,6 +51,9 @@ class FluentLocalizationsFr extends FluentLocalizations {
   String get pasteActionLabel => 'Coller';
 
   @override
+  String get moveActionLabel => 'Déplacer';
+
+  @override
   String get selectAllActionLabel => 'Tout sélectionner';
 
   @override

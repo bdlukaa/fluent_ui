@@ -53,6 +53,7 @@
     "description": "Eticheta pentru acțiunea de a copia."
   },
   "pasteActionLabel": "Lipește",
+  "moveActionLabel": "Mutare",
   "@pasteActionLabel": {
     "description": "Eticheta pentru butonul de a lipi."
   },

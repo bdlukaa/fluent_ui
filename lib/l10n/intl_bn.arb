@@ -14,6 +14,7 @@
   "cutActionLabel": "কাট",
   "copyActionLabel": "কপি",
   "pasteActionLabel": "পেস্ট",
+  "moveActionLabel": "সরান",
   "selectAllActionLabel": "সব সিলেক্ট করুন",
   "newTabLabel": "নতুন ট্যাব যোগ করুন",
   "closeTabLabelSuffix": "ট্যাব বন্ধ করুন",

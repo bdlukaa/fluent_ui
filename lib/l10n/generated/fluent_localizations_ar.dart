@@ -51,6 +51,9 @@ class FluentLocalizationsAr extends FluentLocalizations {
   String get pasteActionLabel => 'لصق';
 
   @override
+  String get moveActionLabel => 'نقل';
+
+  @override
   String get selectAllActionLabel => 'تحديد الكل';
 
   @override

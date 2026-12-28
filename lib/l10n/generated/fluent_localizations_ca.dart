@@ -51,6 +51,9 @@ class FluentLocalizationsCa extends FluentLocalizations {
   String get pasteActionLabel => 'Enganxar';
 
   @override
+  String get moveActionLabel => 'Mou';
+
+  @override
   String get selectAllActionLabel => 'Selecciona-ho tot';
 
   @override

@@ -29,6 +29,10 @@ const _kReorderAnimationDuration = Duration(milliseconds: 240);
 /// Matches the default of [SliverReorderableList].
 const _kAutoScrollVelocityScalar = 50.0;
 
+/// The distance between the pointer and the label displayed above it when an
+/// item is dragged to another list.
+const _kMoveLabelOffset = 10.0;
+
 /// Signature for when an item is moved from a [ReorderableListView] to another.
 ///
 /// `source` is the [Widget.key] of the list the item comes from. `oldIndex` is
@@ -85,6 +89,10 @@ typedef ReorderableListItemReceivedCallback =
 /// list to another. The list that receives the item calls its
 /// [onItemReceived], which must update both lists.
 ///
+/// While an item is over another list, a label next to the pointer indicates
+/// that it is going to be moved. The list under the pointer configures it with
+/// [showMoveLabel] and [moveLabel].
+///
 /// The keys of the items must be unique among all the lists of the [group]. A
 /// list only accepts items over the area it occupies, so give a size to the
 /// lists that can be empty.
@@ -134,6 +142,8 @@ class ReorderableListView extends StatefulWidget {
     this.onReorderEnd,
     this.group,
     this.onItemReceived,
+    this.showMoveLabel = true,
+    this.moveLabel,
     this.buildDefaultDragHandles = true,
     this.padding,
     this.scrollDirection = Axis.vertical,
@@ -157,6 +167,8 @@ class ReorderableListView extends StatefulWidget {
     this.onReorderEnd,
     this.group,
     this.onItemReceived,
+    this.showMoveLabel = true,
+    this.moveLabel,
     this.buildDefaultDragHandles = true,
     this.padding,
     this.scrollDirection = Axis.vertical,
@@ -215,6 +227,29 @@ class ReorderableListView extends StatefulWidget {
   /// can still be moved to them.
   final ReorderableListItemReceivedCallback? onItemReceived;
 
+  /// Whether to display a label next to the pointer while an item of another
+  /// list is dragged over this list.
+  ///
+  /// Defaults to `true`.
+  ///
+  /// See also:
+  ///
+  ///  * [moveLabel], the content of the label.
+  final bool showMoveLabel;
+
+  /// The content of the label displayed next to the pointer while an item of
+  /// another list is dragged over this list.
+  ///
+  /// Usually a [Text] that describes what happens if the item is dropped. If
+  /// null, defaults to a localized "Move".
+  ///
+  /// The box around the label can be customized with a [TooltipTheme].
+  ///
+  /// See also:
+  ///
+  ///  * [showMoveLabel], which can be used to hide the label.
+  final Widget? moveLabel;
+
   /// Whether the whole item can be used to drag it.
   ///
   /// If false, wrap a part of the item in a [ReorderableDragStartListener] or
@@ -254,6 +289,14 @@ class ReorderableListView extends StatefulWidget {
     properties
       ..add(IntProperty('itemCount', itemCount))
       ..add(DiagnosticsProperty('group', group, defaultValue: null))
+      ..add(
+        FlagProperty(
+          'showMoveLabel',
+          value: showMoveLabel,
+          defaultValue: true,
+          ifFalse: 'no move label',
+        ),
+      )
       ..add(
         FlagProperty(
           'buildDefaultDragHandles',
@@ -647,7 +690,7 @@ class _ReorderableListViewState extends State<ReorderableListView>
     );
   }
 
-  /// Builds the dragged item in the overlay.
+  /// Builds the dragged item, and its label, in the overlay.
   ///
   /// The item is still a descendant of this list, so it keeps its inherited
   /// dependencies. The exception is the [Scrollable] of the list, because the
@@ -662,21 +705,40 @@ class _ReorderableListViewState extends State<ReorderableListView>
     if (content.child.key != drag.itemKey) return const SizedBox.shrink();
 
     final overlay = Overlay.of(context).context;
-    return ListenableBuilder(
-      listenable: drag,
-      builder: (context, child) {
-        final overlayBox = overlay.findRenderObject()! as RenderBox;
-        final offset = overlayBox.globalToLocal(drag.visualPosition);
-        return Positioned(
-          left: offset.dx,
-          top: offset.dy,
-          width: drag.size.width,
-          height: drag.size.height,
-          child: child!,
-        );
-      },
+    return Positioned.fill(
       // Lets the pointer reach the lists behind the item.
-      child: IgnorePointer(child: content),
+      child: IgnorePointer(
+        child: ListenableBuilder(
+          listenable: drag,
+          builder: (context, child) {
+            final overlayBox = overlay.findRenderObject()! as RenderBox;
+            final offset = overlayBox.globalToLocal(drag.visualPosition);
+            final receiver = drag.receiver?.widget;
+            return Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned(
+                  left: offset.dx,
+                  top: offset.dy,
+                  width: drag.size.width,
+                  height: drag.size.height,
+                  child: child!,
+                ),
+                if (receiver != null && receiver.showMoveLabel)
+                  Positioned.fill(
+                    child: CustomSingleChildLayout(
+                      delegate: _MoveLabelLayoutDelegate(
+                        overlayBox.globalToLocal(drag.position),
+                      ),
+                      child: _MoveLabel(child: receiver.moveLabel),
+                    ),
+                  ),
+              ],
+            );
+          },
+          child: content,
+        ),
+      ),
     );
   }
 
@@ -715,6 +777,87 @@ class _ReorderableListViewState extends State<ReorderableListView>
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Places the [_MoveLabel] above the pointer, or below it if there is not enough
+/// space, without leaving the overlay.
+class _MoveLabelLayoutDelegate extends SingleChildLayoutDelegate {
+  const _MoveLabelLayoutDelegate(this.pointer);
+
+  final Offset pointer;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      constraints.loosen();
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    return positionDependentBox(
+      size: size,
+      childSize: childSize,
+      target: pointer,
+      verticalOffset: _kMoveLabelOffset,
+      preferBelow: false,
+    );
+  }
+
+  @override
+  bool shouldRelayout(_MoveLabelLayoutDelegate oldDelegate) =>
+      pointer != oldDelegate.pointer;
+}
+
+/// Indicates that the dragged item is going to be moved to another list.
+///
+/// Like in WinUI, it is not displayed when the item is reordered in its list,
+/// and it does not look exactly like a [Tooltip]: the text is larger, and the
+/// box has a border instead of a shadow.
+class _MoveLabel extends StatelessWidget {
+  const _MoveLabel({this.child});
+
+  /// The content of the label, or null to use the default one.
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = FluentTheme.of(context);
+    // [TooltipTheme.of] would also include the defaults of [Tooltip].
+    final style = theme.tooltipTheme.merge(
+      context.dependOnInheritedWidgetOfExactType<TooltipTheme>()?.data,
+    );
+
+    var child = this.child;
+    if (child == null) {
+      assert(debugCheckHasFluentLocalizations(context));
+      child = Text(FluentLocalizations.of(context).moveActionLabel);
+    }
+
+    return Container(
+      constraints: BoxConstraints(
+        minHeight: style.height ?? 0,
+        maxWidth: style.maxWidth ?? double.infinity,
+      ),
+      decoration:
+          style.decoration ??
+          BoxDecoration(
+            color: theme.menuColor,
+            border: Border.all(
+              color: theme.resources.controlStrokeColorSecondary,
+            ),
+            borderRadius: const BorderRadius.all(Radius.circular(4)),
+          ),
+      padding:
+          style.padding ??
+          const EdgeInsetsDirectional.symmetric(horizontal: 8, vertical: 6),
+      child: Center(
+        widthFactor: 1,
+        heightFactor: 1,
+        child: DefaultTextStyle.merge(
+          style: theme.typography.body?.merge(style.textStyle),
+          child: child,
         ),
       ),
     );
@@ -973,6 +1116,11 @@ class _ReorderDrag extends ChangeNotifier implements Drag {
   /// Whether the item was released and is moving to its final position.
   bool get isSettling => _settleController != null;
 
+  /// The list that would receive the item if it was dropped, or null if the item
+  /// would stay in [source].
+  _ReorderableListViewState? get receiver =>
+      isSettling || _target == source ? null : _target;
+
   double extentAlong(Axis axis) =>
       axis == Axis.vertical ? size.height : size.width;
 
@@ -1039,7 +1187,12 @@ class _ReorderDrag extends ChangeNotifier implements Drag {
   void _handleItemsUpdated() {
     if (_finished || !_itemsUpdated) return;
     _itemsUpdated = false;
-    if (!isSettling) return updateTarget();
+    if (!isSettling) {
+      updateTarget();
+      // The label may have changed.
+      notifyListeners();
+      return;
+    }
 
     final target = _target;
     if (target != null) {
@@ -1069,9 +1222,11 @@ class _ReorderDrag extends ChangeNotifier implements Drag {
   /// the previous one.
   void _setTarget(_ReorderableListViewState? target) {
     final previous = _target;
+    if (previous == target) return;
     _target = target;
+    notifyListeners();
 
-    if (previous != null && previous != target && previous.mounted) {
+    if (previous != null && previous.mounted) {
       if (previous == source) {
         previous
           .._stopAutoScroll()
@@ -1204,6 +1359,10 @@ class _ReorderDrag extends ChangeNotifier implements Drag {
     if (_finished) return;
     if (list != source) {
       _target = null;
+      // The label can not be hidden while the tree is being finalized.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!_finished) notifyListeners();
+      });
       return;
     }
 
