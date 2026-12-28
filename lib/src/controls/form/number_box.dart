@@ -538,8 +538,14 @@ class NumberBoxState<T extends num> extends State<NumberBox<T>> {
   /// has to be reported when it is committed.
   num? _committedValue;
 
-  /// Whether the user has edited the text since the last [updateValue].
+  /// Whether the user has edited the text since the last [updateValue], and the
+  /// parent has not replaced that edit with another value.
   bool _isEditing = false;
+
+  /// Whether [NumberBox.onTextChange] was called since the last frame.
+  ///
+  /// A value set by the parent in the meantime comes from the user's edit.
+  bool _textChangeReported = false;
 
   // use dynamic to simulate duck typing
   late final dynamic _formatter;
@@ -648,11 +654,17 @@ class NumberBoxState<T extends num> extends State<NumberBox<T>> {
         (oldWidget.min != widget.min && widget.min != null) ||
         (oldWidget.max != widget.max && widget.max != null);
 
+    final textChangeReported = _textChangeReported;
+
     if (valueChanged || boundsChanged) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
 
         if (valueChanged) {
+          // If the parent replaced the edit, there is nothing left to report.
+          if (!textChangeReported && !_isTextValue(widget.value)) {
+            _isEditing = false;
+          }
           previousValidValue = widget.value;
           if (!_isEditing) _committedValue = widget.value;
           if (widget.value != null) {
@@ -834,7 +846,13 @@ class NumberBoxState<T extends num> extends State<NumberBox<T>> {
           : null,
       onChanged: (text) {
         _isEditing = true;
-        widget.onTextChange?.call(text);
+        if (widget.onTextChange == null) return;
+
+        _textChangeReported = true;
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _textChangeReported = false,
+        );
+        widget.onTextChange!(text);
       },
       textInputAction: widget.textInputAction,
     );
@@ -933,6 +951,19 @@ class NumberBoxState<T extends num> extends State<NumberBox<T>> {
       ..selection = TextSelection.collapsed(offset: controller.text.length);
   }
 
+  /// Whether the current text stands for [value], in any format.
+  bool _isTextValue(num? value) {
+    if (value == null || controller.text.isEmpty) {
+      return value == null && controller.text.isEmpty;
+    }
+    try {
+      return widget.parse(controller.text) == value;
+    } catch (_) {
+      // A custom [NumberBox.parse] can throw when the text is invalid.
+      return false;
+    }
+  }
+
   /// Updates the number box value based on the current text input.
   ///
   /// This method parses the text, validates it against min/max constraints,
@@ -970,7 +1001,7 @@ class NumberBoxState<T extends num> extends State<NumberBox<T>> {
         value = value?.toDouble();
       }
 
-      controller.text = _format(value) ?? '';
+      controller.text = value == null ? '' : _format(value) ?? '';
     }
     _isEditing = false;
 

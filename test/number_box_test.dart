@@ -1055,22 +1055,54 @@ void main() {
       expect(submitted, [10]);
     });
 
+    testWidgets('a value that the parent sets while the user is editing '
+        'replaces the edit', (tester) async {
+      await pumpNumberBox(tester);
+      await tester.tap(find.byType(NumberBox<int>));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(NumberBox<int>), '2');
+      setParentState(() => value = 5);
+      await tester.pumpAndSettle();
+      expect(find.text('5'), findsOneWidget);
+
+      FocusManager.instance.primaryFocus!.unfocus();
+      await tester.pumpAndSettle();
+      expect(changes, isEmpty);
+      expect(value, 5);
+
+      // The user can still edit the value afterwards.
+      await tester.enterText(find.byType(NumberBox<int>), '2');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(changes, [2]);
+      expect(value, 2);
+    });
+
     group('when the parent stores the text in onTextChange', () {
+      late bool storeText;
+
       Future<void> pumpNumberBox(WidgetTester tester) async {
+        storeText = true;
         value = 1;
         changes = [];
         await tester.pumpWidget(
           wrapApp(
             child: StatefulBuilder(
-              builder: (context, setState) => NumberBox<int>(
-                value: value,
-                onTextChange: (text) =>
-                    setState(() => value = int.tryParse(text) ?? value),
-                onChanged: (newValue) {
-                  changes.add(newValue);
-                  setState(() => value = newValue);
-                },
-              ),
+              builder: (context, setState) {
+                setParentState = setState;
+                return NumberBox<int>(
+                  value: value,
+                  onTextChange: (text) {
+                    if (!storeText) return;
+                    setState(() => value = int.tryParse(text) ?? value);
+                  },
+                  onChanged: (newValue) {
+                    changes.add(newValue);
+                    setState(() => value = newValue);
+                  },
+                );
+              },
             ),
           ),
         );
@@ -1093,6 +1125,39 @@ void main() {
         expect(find.text('1'), findsOneWidget);
         expect(changes, [1]);
         expect(value, 1);
+      });
+
+      testWidgets('a value that the parent sets afterwards replaces the edit', (
+        tester,
+      ) async {
+        await pumpNumberBox(tester);
+
+        setParentState(() => value = 5);
+        await tester.pumpAndSettle();
+        expect(find.text('5'), findsOneWidget);
+
+        FocusManager.instance.primaryFocus!.unfocus();
+        await tester.pumpAndSettle();
+        expect(changes, isEmpty);
+        expect(value, 5);
+      });
+
+      testWidgets('text that is stored later still calls onChanged when it is '
+          'submitted', (tester) async {
+        await pumpNumberBox(tester);
+
+        // Typed without onTextChange storing it right away, like a debounce.
+        storeText = false;
+        await tester.enterText(find.byType(NumberBox<int>), '03');
+        await tester.pumpAndSettle();
+        setParentState(() => value = 3);
+        await tester.pumpAndSettle();
+        expect(changes, isEmpty);
+
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+        expect(changes, [3]);
+        expect(value, 3);
       });
 
       testWidgets('invalid text goes back to the stored value', (tester) async {
