@@ -5,7 +5,7 @@ import 'dart:ui' show Color;
 ///
 /// Library-private (_) so widget authors consume semantic Tier 3 tokens
 /// (FluentColorTokens) rather than hardcoding raw swatches.
-abstract final class _Fluent1Globals {
+abstract final class Fluent1Globals {
 // ── 1. Theme Ramp (DefaultPalette) ──────────────────────────────────────────
 static const Color themeDarker = Color(0xFF004578);
 static const Color themeDark = Color(0xFF005A9E);

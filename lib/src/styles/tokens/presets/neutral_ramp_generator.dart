@@ -8,7 +8,7 @@ import 'dart:ui' show Color;
 /// specifies neutralTintAmount > 0.0, this class shifts neutral surfaces and
 /// borders toward [tintColor]'s perceptual hue while locking OKLab lightness
 /// (L) and alpha (a) so WCAG contrast ratios remain intact.
-abstract final class _NeutralRampGenerator {
+abstract final class NeutralRampGenerator {
   /// Maximum OKLCH chroma injected into neutral surfaces at amount == 1.0.
   /// Kept subtle (0.036) so surfaces remain unmistakably neutral while
   /// carrying a refined warm or cool cast (similar to Material 3 Expressive).

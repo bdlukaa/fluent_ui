@@ -7,7 +7,7 @@ import 'dart:ui' show Color;
 ///
 /// Library-private (_) so widget authors consume semantic Tier 3 tokens
 /// (FluentColorTokens) rather than hardcoding raw ARGB values.
-abstract final class _WinUI3Globals {
+abstract final class WinUI3Globals {
   // ── 1. Shared Transparent & Motion Reference Constants ──────────────────────
   static const Color systemControlTransparentColor = Color(0x00000000);
   static const String controlFastOutSlowInKeySpline = '0,0,0,1';

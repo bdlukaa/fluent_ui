@@ -5,7 +5,7 @@ import 'dart:ui' show Color;
 ///
 /// Library-private (_) so widget authors consume semantic Tier 3 tokens
 /// (FluentColorTokens) rather than hardcoding raw swatches.
-abstract final class _Fluent2Globals {
+abstract final class Fluent2Globals {
 // ── 1. Base & High Contrast ─────────────────────────────────────────────────
 static const Color white = Color(0xFFFFFFFF);
 static const Color black = Color(0xFF000000);
