@@ -15,7 +15,7 @@ class FluentShadowTokens with Diagnosticable {
   });
 
   /// WinUI 3 Light mode ThemeShadow elevation scale.
-  static const FluentShadowTokens winUILight = FluentShadowTokens(
+  static const FluentShadowTokens winUI3Light = FluentShadowTokens(
     elevation2: [
       BoxShadow(color: Color(0x14000000), offset: Offset(0, 0), blurRadius: 2),
       BoxShadow(color: Color(0x1F000000), offset: Offset(0, 1), blurRadius: 2),
@@ -51,7 +51,7 @@ class FluentShadowTokens with Diagnosticable {
   );
 
   /// WinUI 3 Dark mode ThemeShadow elevation scale.
-  static const FluentShadowTokens winUIDark = FluentShadowTokens(
+  static const FluentShadowTokens winUI3Dark = FluentShadowTokens(
     elevation2: [
       BoxShadow(color: Color(0x33000000), offset: Offset(0, 0), blurRadius: 2),
       BoxShadow(color: Color(0x47000000), offset: Offset(0, 1), blurRadius: 2),

@@ -3,36 +3,36 @@ import 'package:flutter/foundation.dart';
 /// Identifies which Microsoft Fluent design language variant a [FluentThemeData]
 /// resolves its color, radius, spacing, shadow, motion, and backdrop tokens to.
 enum FluentDesignSystem {
-  /// Automatically selects [winUI] on Windows desktop platforms and
-  /// [fluentTwo] on Web, macOS, iOS, Android, and Linux.
+  /// Automatically selects [winUI3] on Windows desktop platforms and
+  /// [fluent2] on Web, macOS, iOS, Android, and Linux.
   auto,
 
   /// Microsoft WinUI 3 (Windows App SDK / Windows 11) design tokens.
-  winUI,
+  winUI3,
 
   /// Microsoft Fluent 2 (Fluent UI v9 / Web & cross-platform) design tokens.
-  fluentTwo,
+  fluent2,
 
   /// Microsoft Fluent 1 (Fabric / Fluent UI v8) classic design tokens.
-  fluentOne;
+  fluent1;
 
-  /// Resolves [auto] into a concrete design system ([winUI] or [fluentTwo])
+  /// Resolves [auto] into a concrete design system ([winUI3] or [fluent2])
   /// for the given [platform].
   FluentDesignSystem resolve([TargetPlatform? platform]) {
     if (this != FluentDesignSystem.auto) return this;
     final effectivePlatform = platform ?? defaultTargetPlatform;
     return effectivePlatform == TargetPlatform.windows
-        ? FluentDesignSystem.winUI
-        : FluentDesignSystem.fluentTwo;
+        ? FluentDesignSystem.winUI3
+        : FluentDesignSystem.fluent2;
   }
 
   /// The default input control border treatment associated with this design
   /// system.
   FluentInputBorderStyle get defaultInputBorderStyle {
     return switch (resolve()) {
-      FluentDesignSystem.winUI => FluentInputBorderStyle.bottomAccent,
-      FluentDesignSystem.fluentTwo => FluentInputBorderStyle.bottomAccent,
-      FluentDesignSystem.fluentOne => FluentInputBorderStyle.fullOutline,
+      FluentDesignSystem.winUI3 => FluentInputBorderStyle.bottomAccent,
+      FluentDesignSystem.fluent2 => FluentInputBorderStyle.bottomAccent,
+      FluentDesignSystem.fluent1 => FluentInputBorderStyle.fullOutline,
       FluentDesignSystem.auto => FluentInputBorderStyle.bottomAccent,
     };
   }

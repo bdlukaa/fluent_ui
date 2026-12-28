@@ -25,7 +25,7 @@ class FluentBackdropTokens with Diagnosticable {
 
   /// WinUI 3 Light mode Mica & Acrylic backdrop parameters
   /// (from `AcrylicBrush_themeresources.xaml` `[ResourceDictionary x:Key="Light"]`).
-  static const FluentBackdropTokens winUILight = FluentBackdropTokens(
+  static const FluentBackdropTokens winUI3Light = FluentBackdropTokens(
     micaBlurSigma: 40.0,
     micaTintOpacity: 0.50,
     micaLuminosityOpacity: 1.0,
@@ -43,7 +43,7 @@ class FluentBackdropTokens with Diagnosticable {
 
   /// WinUI 3 Dark mode Mica & Acrylic backdrop parameters
   /// (from `AcrylicBrush_themeresources.xaml` `[ResourceDictionary x:Key="Default"]`).
-  static const FluentBackdropTokens winUIDark = FluentBackdropTokens(
+  static const FluentBackdropTokens winUI3Dark = FluentBackdropTokens(
     micaBlurSigma: 40.0,
     micaTintOpacity: 0.80,
     micaLuminosityOpacity: 1.0,

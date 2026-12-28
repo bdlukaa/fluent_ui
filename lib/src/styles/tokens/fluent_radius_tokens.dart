@@ -22,7 +22,7 @@ required this.control,
 required this.overlay,
 });
 /// WinUI 3 corner radius scale (ControlCornerRadius = 4, OverlayCornerRadius = 8).
-static const FluentRadiusTokens winUI = FluentRadiusTokens(
+static const FluentRadiusTokens winUI3 = FluentRadiusTokens(
 none: 0.0,
 small: 2.0,
 medium: 4.0,
@@ -38,7 +38,7 @@ control: 4.0,
 overlay: 8.0,
 );
 /// Fluent 2 (Web / v9) corner radius scale (borderRadiusNone -> Circular).
-static const FluentRadiusTokens fluentTwo = FluentRadiusTokens(
+static const FluentRadiusTokens fluent2 = FluentRadiusTokens(
 none: 0.0,
 small: 2.0,
 medium: 4.0,
@@ -54,7 +54,7 @@ control: 4.0,
 overlay: 8.0,
 );
 /// Fluent 1 (Fabric / v8) crisp corner radius scale (roundedCorner2/4/6).
-static const FluentRadiusTokens fluentOne = FluentRadiusTokens(
+static const FluentRadiusTokens fluent1 = FluentRadiusTokens(
 none: 0.0,
 small: 2.0,
 medium: 2.0,

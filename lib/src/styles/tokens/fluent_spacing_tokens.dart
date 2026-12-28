@@ -23,7 +23,7 @@ class FluentSpacingTokens with Diagnosticable {
   });
 
   /// WinUI 3 4px/8px layout grid & TextControlThemePadding (10, 5, 6, 6).
-  static const FluentSpacingTokens winUI = FluentSpacingTokens(
+  static const FluentSpacingTokens winUI3 = FluentSpacingTokens(
     none: 0.0,
     xxs: 2.0,
     xs: 4.0,
@@ -39,7 +39,7 @@ class FluentSpacingTokens with Diagnosticable {
   );
 
   /// Fluent 2 (Web / v9) spacing ramp (none -> xxxl).
-  static const FluentSpacingTokens fluentTwo = FluentSpacingTokens(
+  static const FluentSpacingTokens fluent2 = FluentSpacingTokens(
     none: 0.0,
     xxs: 2.0,
     xs: 4.0,
@@ -55,7 +55,7 @@ class FluentSpacingTokens with Diagnosticable {
   );
 
   /// Fluent 1 (Fabric / v8) spacing ramp (s2, s1, m, l1, l2).
-  static const FluentSpacingTokens fluentOne = FluentSpacingTokens(
+  static const FluentSpacingTokens fluent1 = FluentSpacingTokens(
     none: 0.0,
     xxs: 2.0,
     xs: 4.0,

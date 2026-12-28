@@ -28,7 +28,7 @@ class FluentMotionTokens with Diagnosticable {
 
   /// WinUI 3 animation timings (`83ms` faster, `167ms` fast, `250ms` normal,
   /// `ControlFastOutSlowIn` = `Cubic(0.0, 0.0, 0.0, 1.0)`).
-  static const FluentMotionTokens winUI = FluentMotionTokens(
+  static const FluentMotionTokens winUI3 = FluentMotionTokens(
     ultraFast: Duration(milliseconds: 50),
     faster: Duration(milliseconds: 83),
     fast: Duration(milliseconds: 167),
@@ -49,7 +49,7 @@ class FluentMotionTokens with Diagnosticable {
   );
 
   /// Fluent 2 (Web / v9) animation durations & cubic-bezier curves.
-  static const FluentMotionTokens fluentTwo = FluentMotionTokens(
+  static const FluentMotionTokens fluent2 = FluentMotionTokens(
     ultraFast: Duration(milliseconds: 50),
     faster: Duration(milliseconds: 100),
     fast: Duration(milliseconds: 150),
@@ -70,7 +70,7 @@ class FluentMotionTokens with Diagnosticable {
   );
 
   /// Fluent 1 (Fabric / v8) `AnimationStyles` & `MotionDurations` presets.
-  static const FluentMotionTokens fluentOne = FluentMotionTokens(
+  static const FluentMotionTokens fluent1 = FluentMotionTokens(
     ultraFast: Duration(milliseconds: 50),
     faster: Duration(milliseconds: 100),
     fast: Duration(milliseconds: 167),
