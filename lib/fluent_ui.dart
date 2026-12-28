@@ -83,6 +83,7 @@ export 'src/styles/color.dart';
 export 'src/styles/color_resources.dart';
 export 'src/styles/page_transitions.dart';
 export 'src/styles/theme.dart';
+export 'src/styles/tokens/fluent_tokens.dart';
 export 'src/styles/typography.dart';
 export 'src/utils.dart';
 export 'src/windows_icons.dart';
