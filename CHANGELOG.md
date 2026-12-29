@@ -5,7 +5,7 @@
 * fix: Complete the Arabic translation and correct the word order of the color picker value tooltip ([#1400](https://github.com/bdlukaa/fluent_ui/pull/1400))
 * fix: `CalendarView` shows every day of its display range ([#1398](https://github.com/bdlukaa/fluent_ui/pull/1398))
 * fix: `ComboBox` popup shadow is no longer clipped ([#1402](https://github.com/bdlukaa/fluent_ui/issues/1402))
-* fix: `PasswordBox` no longer disposes the `focusNode` it was given, and disposes the one it creates
+* fix: `PasswordBox` disposes the right focus node ([#1409](https://github.com/bdlukaa/fluent_ui/pull/1409))
 
 ## 4.18.2+1
 
