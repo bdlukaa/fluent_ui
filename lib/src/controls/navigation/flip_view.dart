@@ -717,34 +717,33 @@ class _FlipButtonArrow extends StatelessWidget {
     final pointsRight =
         isNext == (Directionality.of(context) == TextDirection.ltr);
 
-    final (icon, fallbackIcon) = switch (axis) {
-      Axis.horizontal when pointsRight => (
-        WindowsIcons.caret_right_solid8,
-        FluentIcons.caret_right_solid8,
-      ),
-      Axis.horizontal => (
-        WindowsIcons.caret_left_solid8,
-        FluentIcons.caret_left_solid8,
-      ),
-      Axis.vertical when isNext => (
-        WindowsIcons.caret_down_solid8,
-        FluentIcons.caret_down_solid8,
-      ),
-      Axis.vertical => (
-        WindowsIcons.caret_up_solid8,
-        FluentIcons.caret_up_solid8,
-      ),
-    };
-
     return Transform.scale(
       scale: states.isPressed ? 0.875 : 1,
-      child: WindowsIcon(
-        icon,
-        fallbackIcon: fallbackIcon,
-        size: 8,
-        color: states.isPressed || states.isHovered
-            ? resources.textFillColorSecondary
-            : resources.controlStrongFillColorDefault,
+      child: IconTheme.merge(
+        data: IconThemeData(
+          size: 8,
+          color: states.isPressed || states.isHovered
+              ? resources.textFillColorSecondary
+              : resources.controlStrongFillColorDefault,
+        ),
+        child: switch (axis) {
+          Axis.horizontal when pointsRight => const WindowsIcon(
+            WindowsIcons.caret_right_solid8,
+            fallbackIcon: FluentIcons.caret_right_solid8,
+          ),
+          Axis.horizontal => const WindowsIcon(
+            WindowsIcons.caret_left_solid8,
+            fallbackIcon: FluentIcons.caret_left_solid8,
+          ),
+          Axis.vertical when isNext => const WindowsIcon(
+            WindowsIcons.caret_down_solid8,
+            fallbackIcon: FluentIcons.caret_down_solid8,
+          ),
+          Axis.vertical => const WindowsIcon(
+            WindowsIcons.caret_up_solid8,
+            fallbackIcon: FluentIcons.caret_up_solid8,
+          ),
+        },
       ),
     );
   }

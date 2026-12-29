@@ -516,11 +516,11 @@ void main() {
       final resources = FluentTheme.of(
         tester.element(find.byType(FlipView)),
       ).resources;
-      Color? color() => tester
-          .widget<WindowsIcon>(
-            find.descendant(of: _right, matching: find.byType(WindowsIcon)),
-          )
-          .color;
+      Color? color() => IconTheme.of(
+        tester.element(
+          find.descendant(of: _right, matching: find.byType(WindowsIcon)),
+        ),
+      ).color;
       double scale() => tester
           .widget<Transform>(
             find.descendant(of: _right, matching: find.byType(Transform)).first,
