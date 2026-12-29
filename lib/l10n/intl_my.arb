@@ -14,6 +14,7 @@
   "cutActionLabel": "ဖြတ်မည်",
   "copyActionLabel": "ကူးယူမည်",
   "pasteActionLabel": "ထည့်မည်",
+  "moveActionLabel": "ရွှေ့မည်",
   "selectAllActionLabel": "အားလုံးကိုရွေးမည်",
   "newTabLabel": "Tab အသစ်ထည့်မည်",
   "closeTabLabelSuffix": "Tab ကိုပိတ်မည်",

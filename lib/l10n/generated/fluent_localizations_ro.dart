@@ -51,6 +51,9 @@ class FluentLocalizationsRo extends FluentLocalizations {
   String get pasteActionLabel => 'Lipește';
 
   @override
+  String get moveActionLabel => 'Mutare';
+
+  @override
   String get selectAllActionLabel => 'Selectează totul';
 
   @override

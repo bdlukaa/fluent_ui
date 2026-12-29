@@ -14,6 +14,7 @@
   "cutActionLabel": "Potong",
   "copyActionLabel": "Salin",
   "pasteActionLabel": "Tempel",
+  "moveActionLabel": "Pindahkan",
   "selectAllActionLabel": "Pilih semua",
   "newTabLabel": "Tambah tab baru",
   "closeTabLabelSuffix": "Tutup tab",

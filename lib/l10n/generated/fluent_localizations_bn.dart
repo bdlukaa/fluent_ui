@@ -51,6 +51,9 @@ class FluentLocalizationsBn extends FluentLocalizations {
   String get pasteActionLabel => 'পেস্ট';
 
   @override
+  String get moveActionLabel => 'সরান';
+
+  @override
   String get selectAllActionLabel => 'সব সিলেক্ট করুন';
 
   @override

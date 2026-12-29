@@ -14,6 +14,7 @@
   "cutActionLabel": "قص",
   "copyActionLabel": "نسخ",
   "pasteActionLabel": "لصق",
+  "moveActionLabel": "نقل",
   "selectAllActionLabel": "تحديد الكل",
   "undoActionLabel": "تراجع",
   "newTabLabel": "إضافة علامة تبويب جديدة",

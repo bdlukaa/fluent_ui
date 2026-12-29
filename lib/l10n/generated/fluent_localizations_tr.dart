@@ -51,6 +51,9 @@ class FluentLocalizationsTr extends FluentLocalizations {
   String get pasteActionLabel => 'Yapıştır';
 
   @override
+  String get moveActionLabel => 'Taşı';
+
+  @override
   String get selectAllActionLabel => 'Tümünü seç';
 
   @override

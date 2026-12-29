@@ -51,6 +51,9 @@ class FluentLocalizationsKo extends FluentLocalizations {
   String get pasteActionLabel => '붙여넣기';
 
   @override
+  String get moveActionLabel => '이동';
+
+  @override
   String get selectAllActionLabel => '전체선택';
 
   @override

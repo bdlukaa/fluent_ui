@@ -53,6 +53,7 @@
         "description": "The label for the copy action on the text selection controls."
     },
     "pasteActionLabel": "टाँस्नुहोस्",
+    "moveActionLabel": "सार्नुहोस्",
     "@pasteActionLabel": {
         "description": "The label for the paste button on the text selection controls."
     },

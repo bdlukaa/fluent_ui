@@ -14,6 +14,7 @@
   "cutActionLabel": "Cortar",
   "copyActionLabel": "Copiar",
   "pasteActionLabel": "Colar",
+  "moveActionLabel": "Mover",
   "selectAllActionLabel": "Selecionar tudo",
   "undoActionLabel": "Desfazer",
   "newTabLabel": "Adicionar nova guia",

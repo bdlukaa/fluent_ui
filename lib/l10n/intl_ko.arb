@@ -14,6 +14,7 @@
   "cutActionLabel": "잘라내기",
   "copyActionLabel": "복사",
   "pasteActionLabel": "붙여넣기",
+  "moveActionLabel": "이동",
   "selectAllActionLabel": "전체선택",
   "newTabLabel": "새탭",
   "closeTabLabelSuffix": "탭닫기",

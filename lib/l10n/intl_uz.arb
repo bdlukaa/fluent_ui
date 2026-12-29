@@ -14,6 +14,7 @@
   "cutActionLabel": "Kesish",
   "copyActionLabel": "Nusxa olish",
   "pasteActionLabel": "Joylash",
+  "moveActionLabel": "Ko'chirish",
   "selectAllActionLabel": "Barchasini belgilash",
   "newTabLabel": "Yangi oyna ochish",
   "closeTabLabelSuffix": "Oynani yopish",
