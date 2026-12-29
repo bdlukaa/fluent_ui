@@ -364,6 +364,10 @@ class _MyHomePageState extends State<MyHomePage> with WindowListener {
                 body: navigation.BreadcrumbBarPage(),
               ),
               PaneItem(
+                title: const Text('Flip View'),
+                body: navigation.FlipViewPage(),
+              ),
+              PaneItem(
                 title: const Text('Navigation View'),
                 body: navigation.NavigationViewPage(),
               ),
