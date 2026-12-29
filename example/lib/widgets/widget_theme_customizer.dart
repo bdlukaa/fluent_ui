@@ -1,5 +1,6 @@
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:provider/provider.dart';
+
 import '../theme.dart';
 
 /// Reusable collapsible theme customizer for individual widget pages.
@@ -16,24 +17,32 @@ class WidgetThemeCustomizer extends StatefulWidget {
     required this.patchExtractor,
     super.key,
   });
+
   final String title;
-  final Widget Function(FluentThemeData localTheme, ValueChanged onChanged)
-  editorBuilder;
+  final Widget Function(
+    FluentThemeData localTheme,
+    ValueChanged<FluentThemeData> onChanged,
+  ) editorBuilder;
   final Widget Function(BuildContext context) previewBuilder;
-  final FluentThemeData Function(FluentThemeData target, FluentThemeData edited)
-  patchExtractor;
+  final FluentThemeData Function(
+    FluentThemeData target,
+    FluentThemeData edited,
+  ) patchExtractor;
+
   @override
-  State createState() => _WidgetThemeCustomizerState();
+  State<WidgetThemeCustomizer> createState() => _WidgetThemeCustomizerState();
 }
 
-class _WidgetThemeCustomizerState extends State {
+class _WidgetThemeCustomizerState extends State<WidgetThemeCustomizer> {
   FluentThemeData? _localOverride;
   bool _savedFeedback = false;
+
   @override
   Widget build(final BuildContext context) {
     final inheritedTheme = FluentTheme.of(context);
     final effectiveTheme = _localOverride ?? inheritedTheme;
     final isModified = _localOverride != null;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 12,
@@ -94,10 +103,10 @@ class _WidgetThemeCustomizerState extends State {
                 children: [
                   FilledButton(
                     onPressed: () {
-                      context.read().patchWorkingTheme(
-                        (final target) =>
-                            widget.patchExtractor(target, effectiveTheme),
-                      );
+                      context.read<AppTheme>().patchWorkingTheme(
+                            (final target) =>
+                                widget.patchExtractor(target, effectiveTheme),
+                          );
                       setState(() => _savedFeedback = true);
                     },
                     child: const Text('Save to Theme Page'),
@@ -105,9 +114,9 @@ class _WidgetThemeCustomizerState extends State {
                   Button(
                     onPressed: isModified
                         ? () => setState(() {
-                            _localOverride = null;
-                            _savedFeedback = false;
-                          })
+                              _localOverride = null;
+                              _savedFeedback = false;
+                            })
                         : null,
                     child: const Text('Reset Local Preview'),
                   ),
@@ -115,7 +124,7 @@ class _WidgetThemeCustomizerState extends State {
                     Text(
                       'Saved to Theme Studio working theme.',
                       style: effectiveTheme.typography.caption?.copyWith(
-                        color: effectiveTheme.colors.statusSuccessForeground,
+                        color: effectiveTheme.colors.statusSuccessForeground1,
                       ),
                     ),
                 ],

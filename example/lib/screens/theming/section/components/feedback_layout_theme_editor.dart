@@ -1,33 +1,135 @@
 import 'package:fluent_ui/fluent_ui.dart';
+
+import '../shared/dart_literal_formatters.dart';
 import '../shared/theme_editor_controls.dart';
 
-/// Exhaustive editor for [InfoBarThemeData] (all 6 properties)
-/// and [DividerThemeData] (all 4 properties).
+/// Exhaustive editor for [InfoBarThemeData] (all 7 properties including
+/// `closeButtonStyle`) and [DividerThemeData] (all 4 properties), plus Dart serialization.
 class FeedbackLayoutThemeEditor extends StatelessWidget {
   const FeedbackLayoutThemeEditor({
     required this.theme,
     required this.onChanged,
     super.key,
   });
+
   final FluentThemeData theme;
-  final ValueChanged onChanged;
+  final ValueChanged<FluentThemeData> onChanged;
+
   static const List<(String, IconData)> _infoIcons = [
     ('Info (Default)', FluentIcons.info),
     ('StatusCircleInfo', FluentIcons.status_circle_info),
     ('Warning', FluentIcons.warning),
     ('ErrorBadge', FluentIcons.error_badge),
   ];
+
   static const List<(String, IconData)> _closeIcons = [
     ('ChromeClose (Default)', FluentIcons.chrome_close),
     ('Cancel', FluentIcons.cancel),
     ('Clear', FluentIcons.clear),
   ];
+
   void _mergeInfoBar(final InfoBarThemeData patch) {
     onChanged(theme.copyWith(infoBarTheme: theme.infoBarTheme.merge(patch)));
   }
 
   void _mergeDivider(final DividerThemeData patch) {
     onChanged(theme.copyWith(dividerTheme: theme.dividerTheme.merge(patch)));
+  }
+
+  static List<String> serialize(
+    final FluentThemeData current,
+    final FluentThemeData base,
+  ) {
+    final args = <String>[];
+
+    // 1. InfoBarThemeData (all 7 properties)
+    final iCur = current.infoBarTheme;
+    final iBase = base.infoBarTheme;
+    if (iCur != iBase) {
+      final fields = <String>[];
+      final dec = iCur.decoration?.call(InfoBarSeverity.info);
+      if (dec != iBase.decoration?.call(InfoBarSeverity.info) && dec != null) {
+        fields.add(
+          '    decoration: (_) => ${DartLiteralFormatters.formatBoxDecoration(dec)},',
+        );
+      }
+      final icon = iCur.icon?.call(InfoBarSeverity.info);
+      if (icon != iBase.icon?.call(InfoBarSeverity.info) && icon != null) {
+        fields.add(
+          '    icon: (_) => ${DartLiteralFormatters.formatIconData(icon)},',
+        );
+      }
+      final iconColor = iCur.iconColor?.call(InfoBarSeverity.info);
+      if (iconColor != iBase.iconColor?.call(InfoBarSeverity.info) &&
+          iconColor != null) {
+        fields.add(
+          '    iconColor: (_) => ${DartLiteralFormatters.formatColor(iconColor)},',
+        );
+      }
+      if (iCur.closeIcon != iBase.closeIcon && iCur.closeIcon != null) {
+        fields.add(
+          '    closeIcon: ${DartLiteralFormatters.formatIconData(iCur.closeIcon!)},',
+        );
+      }
+      final actionStr = DartLiteralFormatters.formatButtonStyle(
+        iCur.actionStyle,
+        iBase.actionStyle,
+      );
+      if (actionStr != null) {
+        fields.add('    actionStyle: $actionStr,');
+      }
+      final closeBtnStr = DartLiteralFormatters.formatButtonStyle(
+        iCur.closeButtonStyle,
+        iBase.closeButtonStyle,
+      );
+      if (closeBtnStr != null) {
+        fields.add('    closeButtonStyle: $closeBtnStr,');
+      }
+      if (iCur.padding != iBase.padding && iCur.padding != null) {
+        fields.add(
+          '    padding: ${DartLiteralFormatters.formatEdgeInsets(iCur.padding!)},',
+        );
+      }
+      if (fields.isNotEmpty) {
+        args.add(
+          '  infoBarTheme: InfoBarThemeData(\n${fields.join('\n')}\n  ),',
+        );
+      }
+    }
+
+    // 2. DividerThemeData (all 4 properties)
+    final dCur = current.dividerTheme;
+    final dBase = base.dividerTheme;
+    if (dCur != dBase) {
+      final fields = <String>[];
+      if (dCur.thickness != dBase.thickness && dCur.thickness != null) {
+        fields.add('    thickness: ${dCur.thickness!.toStringAsFixed(1)},');
+      }
+      if (dCur.decoration != dBase.decoration && dCur.decoration != null) {
+        fields.add(
+          '    decoration: ${DartLiteralFormatters.formatBoxDecoration(dCur.decoration!)},',
+        );
+      }
+      if (dCur.verticalMargin != dBase.verticalMargin &&
+          dCur.verticalMargin != null) {
+        fields.add(
+          '    verticalMargin: ${DartLiteralFormatters.formatEdgeInsets(dCur.verticalMargin!)},',
+        );
+      }
+      if (dCur.horizontalMargin != dBase.horizontalMargin &&
+          dCur.horizontalMargin != null) {
+        fields.add(
+          '    horizontalMargin: ${DartLiteralFormatters.formatEdgeInsets(dCur.horizontalMargin!)},',
+        );
+      }
+      if (fields.isNotEmpty) {
+        args.add(
+          '  dividerTheme: DividerThemeData(\n${fields.join('\n')}\n  ),',
+        );
+      }
+    }
+
+    return args;
   }
 
   @override
@@ -50,12 +152,18 @@ class FeedbackLayoutThemeEditor extends StatelessWidget {
     final actionRadius = actionShape is RoundedRectangleBorder
         ? actionShape.borderRadius.resolve(TextDirection.ltr)
         : BorderRadius.circular(theme.radii.control);
+    final closeBtnBase = infoBar.closeButtonStyle ?? const ButtonStyle();
+    final closeBtnBg =
+        closeBtnBase.backgroundColor?.resolve({}) ?? Colors.transparent;
+    final closeBtnFg =
+        closeBtnBase.foregroundColor?.resolve({}) ?? colors.neutralForeground1;
+    final closeBtnIconSize = closeBtnBase.iconSize?.resolve({}) ?? 16.0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 12,
       children: [
         Expander(
-          header: const Text('InfoBarThemeData (All 6 properties)'),
+          header: const Text('InfoBarThemeData (All 7 properties)'),
           content: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 12,
@@ -64,7 +172,7 @@ class FeedbackLayoutThemeEditor extends StatelessWidget {
                 label: 'decoration',
                 decoration: currentDecoration,
                 onChanged: (final box) =>
-                    mergeInfoBar(InfoBarThemeData(decoration: () => box)),
+                    _mergeInfoBar(InfoBarThemeData(decoration: (_) => box)),
               ),
               const Divider(),
               Text('icon', style: typography.bodyStrong),
@@ -72,11 +180,12 @@ class FeedbackLayoutThemeEditor extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final (label, iconData) in infoIcons)
+                  for (final (label, iconData) in _infoIcons)
                     ToggleButton(
                       checked: currentIcon == iconData,
-                      onChanged: () =>
-                          mergeInfoBar(InfoBarThemeData(icon: () => iconData)),
+                      onChanged: (_) => _mergeInfoBar(
+                        InfoBarThemeData(icon: (_) => iconData),
+                      ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         spacing: 6,
@@ -89,7 +198,7 @@ class FeedbackLayoutThemeEditor extends StatelessWidget {
                 label: 'iconColor',
                 color: currentIconColor,
                 onChanged: (final c) =>
-                    mergeInfoBar(InfoBarThemeData(iconColor: () => c)),
+                    _mergeInfoBar(InfoBarThemeData(iconColor: (_) => c)),
               ),
               const Divider(),
               Text('closeIcon', style: typography.bodyStrong),
@@ -97,10 +206,10 @@ class FeedbackLayoutThemeEditor extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final (label, iconData) in closeIcons)
+                  for (final (label, iconData) in _closeIcons)
                     ToggleButton(
                       checked: infoBar.closeIcon == iconData,
-                      onChanged: () =>
+                      onChanged: (_) =>
                           _mergeInfoBar(InfoBarThemeData(closeIcon: iconData)),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -149,6 +258,53 @@ class FeedbackLayoutThemeEditor extends StatelessWidget {
                       shape: WidgetStatePropertyAll(
                         RoundedRectangleBorder(borderRadius: r),
                       ),
+                    ),
+                  ),
+                ),
+              ),
+              const Divider(),
+              Text(
+                'closeButtonStyle (ButtonStyle)',
+                style: typography.bodyStrong,
+              ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ThemeColorSlotButton(
+                    label: 'closeButton backgroundColor',
+                    color: closeBtnBg,
+                    onChanged: (final c) => _mergeInfoBar(
+                      InfoBarThemeData(
+                        closeButtonStyle: closeBtnBase.copyWith(
+                          backgroundColor: WidgetStatePropertyAll(c),
+                        ),
+                      ),
+                    ),
+                  ),
+                  ThemeColorSlotButton(
+                    label: 'closeButton foregroundColor',
+                    color: closeBtnFg,
+                    onChanged: (final c) => _mergeInfoBar(
+                      InfoBarThemeData(
+                        closeButtonStyle: closeBtnBase.copyWith(
+                          foregroundColor: WidgetStatePropertyAll(c),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              ThemeSliderRow(
+                label: 'closeButton iconSize',
+                value: closeBtnIconSize,
+                min: 10,
+                max: 28,
+                suffix: 'px',
+                onChanged: (final s) => _mergeInfoBar(
+                  InfoBarThemeData(
+                    closeButtonStyle: closeBtnBase.copyWith(
+                      iconSize: WidgetStatePropertyAll(s),
                     ),
                   ),
                 ),

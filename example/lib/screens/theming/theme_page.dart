@@ -2,12 +2,12 @@ import 'package:fluent_ui/fluent_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../theme.dart';
-import '../../widgets/card_highlight.dart';
+import '../../widgets/code_snippet_card.dart';
 import '../../widgets/page.dart';
 import 'dart_theme_serializer.dart';
-import 'sections/color_tokens_section.dart';
-import 'sections/component_themes_section.dart';
-import 'sections/scale_tokens_section.dart';
+import 'section/color_tokens_section.dart';
+import 'section/components_theme_section.dart';
+import 'section/scale_tokens_section.dart';
 
 /// Interactive Theme Studio for inspecting and customizing every layer of
 /// [FluentThemeData], previewing changes live, applying them app-wide, and
@@ -41,7 +41,7 @@ class _ThemePageState extends State<ThemePage> with PageMixin {
     );
 
     return ScaffoldPage.scrollable(
-      header: const PageHeader(title: Text('Theme Studio')),
+      header: const PageHeader(title: Text('Design Principles')),
       children: [
         const Text(
           'Start from a WinUI 3, Fluent 2, or Fluent 1 preset, customize any '
@@ -144,7 +144,7 @@ class _ThemePageState extends State<ThemePage> with PageMixin {
           onChanged: appTheme.updateWorkingTheme,
         ),
         const SizedBox(height: 16),
-        CardHighlight(
+        CodeSnippetCard(
           codeSnippet: generatedCode,
           child: const Text(
             'Generated FluentThemeData Dart Code (expand below to view & copy)',
@@ -234,37 +234,38 @@ class _ThemeLivePreviewCardState extends State<_ThemeLivePreviewCard> {
                     ),
                   ],
                 ),
-                Wrap(
-                  spacing: 16,
-                  runSpacing: 10,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Checkbox(
-                      checked: _checked,
-                      content: const Text('Checkbox'),
-                      onChanged: (final v) =>
-                          setState(() => _checked = v ?? false),
-                    ),
-                    RadioButton(
-                      checked: _radioIndex == 0,
-                      content: const Text('Radio A'),
-                      onChanged: (final v) {
-                        if (v) setState(() => _radioIndex = 0);
-                      },
-                    ),
-                    RadioButton(
-                      checked: _radioIndex == 1,
-                      content: const Text('Radio B'),
-                      onChanged: (final v) {
-                        if (v) setState(() => _radioIndex = 1);
-                      },
-                    ),
-                    ToggleSwitch(
-                      checked: _toggleValue,
-                      content: const Text('Toggle Switch'),
-                      onChanged: (final v) => setState(() => _toggleValue = v),
-                    ),
-                  ],
+                RadioGroup<int>(
+                  groupValue: _radioIndex,
+                  onChanged: (final v) {
+                    if (v != null) setState(() => _radioIndex = v);
+                  },
+                  child: Wrap(
+                    spacing: 16,
+                    runSpacing: 10,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Checkbox(
+                        checked: _checked,
+                        content: const Text('Checkbox'),
+                        onChanged: (final v) =>
+                            setState(() => _checked = v ?? false),
+                      ),
+                      const RadioButton<int>(
+                        value: 0,
+                        content: Text('Radio A'),
+                      ),
+                      const RadioButton<int>(
+                        value: 1,
+                        content: Text('Radio B'),
+                      ),
+                      ToggleSwitch(
+                        checked: _toggleValue,
+                        content: const Text('Toggle Switch'),
+                        onChanged: (final v) =>
+                            setState(() => _toggleValue = v),
+                      ),
+                    ],
+                  ),
                 ),
                 Row(
                   spacing: 12,

@@ -95,7 +95,7 @@ class _ThemeColorSlotButtonState extends State<ThemeColorSlotButton> {
             builder: (final flyoutContext) {
               return FlyoutContent(
                 child: SizedBox(
-                  width: 300,
+                  width: 312,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -384,7 +384,7 @@ class ThemeTextStyleEditor extends StatelessWidget {
   });
   final String label;
   final TextStyle? style;
-  final ValueChanged onChanged;
+  final ValueChanged<TextStyle> onChanged;
   static const List<(String, FontWeight)> _weights = [
     ('Light (300)', FontWeight.w300),
     ('Regular (400)', FontWeight.w400),

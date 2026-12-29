@@ -219,25 +219,28 @@ class _MyHomePageState extends State<MyHomePage> with WindowListener {
             children: [
               Tooltip(
                 message: 'Design System (resets custom overrides)',
-                child: ComboBox<FluentDesignSystem>(
-                  value: appTheme.designSystem,
-                  onChanged: (final value) {
-                    if (value != null) {
-                      appTheme.setDesignSystem(value);
-                    }
-                  },
-                  items: [
-                    for (final system in FluentDesignSystem.values)
-                      ComboBoxItem<FluentDesignSystem>(
-                        value: system,
-                        child: Text(switch (system) {
-                          FluentDesignSystem.auto => 'Auto',
-                          FluentDesignSystem.winUI3 => 'WinUI 3',
-                          FluentDesignSystem.fluent2 => 'Fluent 2',
-                          FluentDesignSystem.fluent1 => 'Fluent 1',
-                        }),
-                      ),
-                  ],
+                child: SizedBox(
+                  height: 32,
+                  child: ComboBox<FluentDesignSystem>(
+                    value: appTheme.designSystem,
+                    onChanged: (final value) {
+                      if (value != null) {
+                        appTheme.setDesignSystem(value);
+                      }
+                    },
+                    items: [
+                      for (final system in FluentDesignSystem.values)
+                        ComboBoxItem<FluentDesignSystem>(
+                          value: system,
+                          child: Text(switch (system) {
+                            FluentDesignSystem.auto => 'Auto',
+                            FluentDesignSystem.winUI3 => 'WinUI 3',
+                            FluentDesignSystem.fluent2 => 'Fluent 2',
+                            FluentDesignSystem.fluent1 => 'Fluent 1',
+                          }),
+                        ),
+                    ],
+                  ),
                 ),
               ),
               Tooltip(
@@ -307,9 +310,24 @@ class _MyHomePageState extends State<MyHomePage> with WindowListener {
             title: const Text('Home'),
             body: const HomePage(),
           ),
-          PaneItem(
-            title: const Text('Theme'),
+          PaneItemExpander(
+            icon: const WindowsIcon(WindowsIcons.color),
+            title: const Text('Design Principles'),
             body: theming.ThemePage(),
+            items: [
+              PaneItem(
+                title: const Text('Colors'),
+                body: theming.ColorsPage(),
+              ),
+              PaneItem(
+                title: const Text('Typography'),
+                body: theming.TypographyPage(),
+              ),
+              PaneItem(
+                title: const Text('Icons'),
+                body: theming.IconsPage(set: WindowsIcons.allIcons),
+              ),
+            ],
           ),
           PaneItemHeader(header: const Text('Controls')),
           PaneItemExpander(
