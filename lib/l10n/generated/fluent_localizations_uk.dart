@@ -51,6 +51,9 @@ class FluentLocalizationsUk extends FluentLocalizations {
   String get pasteActionLabel => 'Вставити';
 
   @override
+  String get moveActionLabel => 'Перемістити';
+
+  @override
   String get selectAllActionLabel => 'Обрати все';
 
   @override

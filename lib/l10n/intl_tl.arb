@@ -14,6 +14,7 @@
     "cutActionLabel": "Gupitin",
     "copyActionLabel": "Kopyahin",
     "pasteActionLabel": "I-paste",
+    "moveActionLabel": "Ilipat",
     "selectAllActionLabel": "Selektahin lahat",
     "undoActionLabel": "I-undo",
     "newTabLabel": "Magdagdag ng panibagong tab",

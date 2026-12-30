@@ -51,6 +51,9 @@ class FluentLocalizationsCs extends FluentLocalizations {
   String get pasteActionLabel => 'Vložit';
 
   @override
+  String get moveActionLabel => 'Přesunout';
+
+  @override
   String get selectAllActionLabel => 'Vybrat vše';
 
   @override

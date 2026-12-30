@@ -14,6 +14,7 @@
   "cutActionLabel": "Вирізати",
   "copyActionLabel": "Копіювати",
   "pasteActionLabel": "Вставити",
+  "moveActionLabel": "Перемістити",
   "selectAllActionLabel": "Обрати все",
   "newTabLabel": "Нова вкладка",
   "closeTabLabelSuffix": "Зачинити вкладку",

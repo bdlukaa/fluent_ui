@@ -51,6 +51,9 @@ class FluentLocalizationsKu extends FluentLocalizations {
   String get pasteActionLabel => 'هەویر بکە';
 
   @override
+  String get moveActionLabel => 'گواستنەوە';
+
+  @override
   String get selectAllActionLabel => 'دیاری کردنی هەموو';
 
   @override

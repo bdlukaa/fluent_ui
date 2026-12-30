@@ -14,6 +14,7 @@
   "cutActionLabel": "ตัด",
   "copyActionLabel": "คัดลอก",
   "pasteActionLabel": "วาง",
+  "moveActionLabel": "ย้าย",
   "selectAllActionLabel": "เลือกทั้งหมด",
   "newTabLabel": "เพิ่มแท็บใหม่",
   "closeTabLabelSuffix": "ปิดแท็บ",

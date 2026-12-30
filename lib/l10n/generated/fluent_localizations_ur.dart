@@ -51,6 +51,9 @@ class FluentLocalizationsUr extends FluentLocalizations {
   String get pasteActionLabel => 'پیسٹ کریں';
 
   @override
+  String get moveActionLabel => 'منتقل کریں';
+
+  @override
   String get selectAllActionLabel => 'سب کچھ منتخب کریں';
 
   @override

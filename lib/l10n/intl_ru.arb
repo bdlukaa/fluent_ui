@@ -26,6 +26,7 @@
   "cutActionLabel": "Вырезать",
   "copyActionLabel": "Копировать",
   "pasteActionLabel": "Вставить",
+  "moveActionLabel": "Переместить",
   "selectAllActionLabel": "Выбрать все",
   "newTabLabel": "Новая вкладка",
   "closeTabLabelSuffix": "Закрыть вкладку",

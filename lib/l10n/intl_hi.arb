@@ -14,6 +14,7 @@
   "cutActionLabel": "कट",
   "copyActionLabel": "कॉपी",
   "pasteActionLabel": "पेस्ट",
+  "moveActionLabel": "ले जाएँ",
   "selectAllActionLabel": "सब-कुछ सेलेक्ट करें",
   "newTabLabel": "नया टैब ऐड करें",
   "closeTabLabelSuffix": "टैब बंद करें",

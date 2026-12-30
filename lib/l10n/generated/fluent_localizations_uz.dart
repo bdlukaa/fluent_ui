@@ -51,6 +51,9 @@ class FluentLocalizationsUz extends FluentLocalizations {
   String get pasteActionLabel => 'Joylash';
 
   @override
+  String get moveActionLabel => 'Ko\'chirish';
+
+  @override
   String get selectAllActionLabel => 'Barchasini belgilash';
 
   @override

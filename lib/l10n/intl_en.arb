@@ -56,6 +56,10 @@
   "@pasteActionLabel": {
     "description": "The label for the paste button on the text selection controls."
   },
+  "moveActionLabel": "Move",
+  "@moveActionLabel": {
+    "description": "The label displayed next to an item while it is dragged to another list."
+  },
   "selectAllActionLabel": "Select all",
   "@selectAllActionLabel": {
     "description": "The label for the select all button on the text selection controls."

@@ -51,6 +51,9 @@ class FluentLocalizationsId extends FluentLocalizations {
   String get pasteActionLabel => 'Tempel';
 
   @override
+  String get moveActionLabel => 'Pindahkan';
+
+  @override
   String get selectAllActionLabel => 'Pilih semua';
 
   @override

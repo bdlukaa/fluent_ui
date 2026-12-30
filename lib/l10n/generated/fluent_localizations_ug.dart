@@ -51,6 +51,9 @@ class FluentLocalizationsUg extends FluentLocalizations {
   String get pasteActionLabel => 'چاپلاش';
 
   @override
+  String get moveActionLabel => 'يۆتكەش';
+
+  @override
   String get selectAllActionLabel => 'ھەممىنى تاللاش';
 
   @override

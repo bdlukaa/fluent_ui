@@ -51,6 +51,9 @@ class FluentLocalizationsSv extends FluentLocalizations {
   String get pasteActionLabel => 'Klistra in';
 
   @override
+  String get moveActionLabel => 'Flytta';
+
+  @override
   String get selectAllActionLabel => 'Markera allt';
 
   @override

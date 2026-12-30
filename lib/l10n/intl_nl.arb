@@ -14,6 +14,7 @@
   "cutActionLabel": "Knip",
   "copyActionLabel": "Kopieer",
   "pasteActionLabel": "Plak",
+  "moveActionLabel": "Verplaatsen",
   "selectAllActionLabel": "Selecteer alles",
   "newTabLabel": "Open nieuw tabblad",
   "closeTabLabelSuffix": "Sluit tabblad",
