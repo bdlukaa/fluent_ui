@@ -39,6 +39,27 @@ void main() {
     expect(find.byIcon(FluentIcons.red_eye), findsOneWidget);
   });
 
+  testWidgets('PasswordBox does not dispose the focus node it was given', (
+    tester,
+  ) async {
+    final focusNode = FocusNode();
+    addTearDown(focusNode.dispose);
+
+    await tester.pumpWidget(wrapApp(child: PasswordBox(focusNode: focusNode)));
+    await tester.pumpWidget(wrapApp(child: const SizedBox()));
+
+    // Throws if the focus node is already disposed.
+    focusNode.addListener(() {});
+  });
+
+  testWidgets('PasswordBox disposes the focus node it created', (tester) async {
+    await tester.pumpWidget(wrapApp(child: const PasswordBox()));
+    final focusNode = tester.widget<TextBox>(find.byType(TextBox)).focusNode!;
+    await tester.pumpWidget(wrapApp(child: const SizedBox()));
+
+    expect(() => focusNode.addListener(() {}), throwsFlutterError);
+  });
+
   testWidgets('PasswordBox shows placeholder when empty', (tester) async {
     await tester.pumpWidget(
       wrapApp(
