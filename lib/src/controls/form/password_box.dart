@@ -335,14 +335,10 @@ class _PasswordBoxState extends State<PasswordBox> {
   @override
   void dispose() {
     controller!.removeListener(_handleTextChange);
-    if (widget.controller == null) {
-      controller!.dispose();
-    }
+    _internalController?.dispose();
 
     focusNode!.removeListener(_handleFocusChange);
-    if (widget.focusNode != null) {
-      focusNode!.dispose();
-    }
+    _internalNode?.dispose();
     super.dispose();
   }
 
