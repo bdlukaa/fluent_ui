@@ -1,5 +1,6 @@
 ## [next]
 
+* fix: `NumberBox` calls `onChanged` when the user re-enters a value after `NumberBox.value` was changed ([#1401](https://github.com/bdlukaa/fluent_ui/pull/1401))
 * feat: Add `ReorderableListView`, a Windows-styled list whose items can be reordered with mouse, touch and keyboard (`Alt + Shift + Arrow`) ([#845](https://github.com/bdlukaa/fluent_ui/issues/845))
   - Items can be dragged between the lists with the same `ReorderableListView.group`. The list that receives the item calls `onItemReceived`.
   - A label is displayed next to the pointer when an item is dragged over another list. Use `showMoveLabel` and `moveLabel` to customize it.
