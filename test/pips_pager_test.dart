@@ -62,7 +62,7 @@ class _Pager extends StatefulWidget {
     this.autofocus = false,
   });
 
-  final int pages;
+  final int? pages;
   final int initialIndex;
   final int maxVisiblePips;
   final Axis direction;
@@ -865,6 +865,152 @@ void main() {
       expect(background(tester, _right).shape, const CircleBorder());
       expect(tester.getSize(_right), const Size.square(24));
     });
+  });
+
+  group('unknown number of pages', () {
+    /// The number of pips, including the ones that are scrolled out of view.
+    int pipCount(WidgetTester tester) {
+      final position = _position(tester);
+      final extent = position.maxScrollExtent + position.viewportDimension;
+      return (extent / 12).round();
+    }
+
+    testWidgets('adds a pip when the last one is selected', (tester) async {
+      final state = await _pumpPager(
+        tester,
+        const _Pager(pages: null, previous: _visible, next: _visible),
+      );
+      expect(pipCount(tester), 5);
+      expect(_visibleRange(tester), (0, 4));
+      expect(_isShown(tester, _left), isFalse);
+      expect(_isShown(tester, _right), isTrue);
+
+      await _tapPip(tester, 3);
+      expect(pipCount(tester), 5);
+
+      await _tapPip(tester, 4);
+      expect(pipCount(tester), 6);
+      expect(_visibleRange(tester), (1, 5));
+      expect(_dot(tester, 4).$1, 6);
+
+      await _tap(tester, _right);
+      await _tap(tester, _right);
+      expect(state.changes, [3, 4, 5, 6]);
+      expect(pipCount(tester), 8);
+      expect(_isShown(tester, _right), isTrue);
+    });
+
+    testWidgets('keeps the pips when navigating back', (tester) async {
+      final state = await _pumpPager(
+        tester,
+        const _Pager(pages: null, initialIndex: 9),
+      );
+      expect(pipCount(tester), 11);
+      expect(_visibleRange(tester), (6, 10));
+
+      state.index = 0;
+      await tester.pumpAndSettle();
+      expect(pipCount(tester), 11);
+      expect(_visibleRange(tester), (0, 4));
+    });
+
+    testWidgets('can become known, and unknown again', (tester) async {
+      final state = await _pumpPager(
+        tester,
+        const _Pager(pages: null, initialIndex: 7, next: _visible),
+      );
+      expect(pipCount(tester), 9);
+
+      await _pumpPager(tester, const _Pager(pages: 8, next: _visible));
+      expect(pipCount(tester), 8);
+      expect(_visibleRange(tester), (3, 7));
+      expect(_isShown(tester, _right), isFalse);
+
+      await _pumpPager(tester, const _Pager(pages: null, next: _visible));
+      expect(pipCount(tester), 9);
+      await _tap(tester, _right);
+      expect(state.index, 8);
+    });
+
+    testWidgets('does not wrap', (tester) async {
+      final state = await _pumpPager(
+        tester,
+        const _Pager(
+          pages: null,
+          previous: _visible,
+          next: _visible,
+          wrap: true,
+        ),
+      );
+      expect(_isShown(tester, _left), isFalse);
+      await _tap(tester, _left);
+      expect(state.changes, isEmpty);
+    });
+
+    testWidgets('supports a single visible pip', (tester) async {
+      await _pumpPager(
+        tester,
+        const _Pager(pages: null, maxVisiblePips: 1, next: _visible),
+      );
+      expect(_visibleRange(tester), (0, 0));
+
+      await _tap(tester, _right);
+      await _tap(tester, _right);
+      expect(_visibleRange(tester), (2, 2));
+    });
+
+    testWidgets('counts the clicks beyond the last pip', (tester) async {
+      final state = await _pumpPager(
+        tester,
+        const _Pager(
+          pages: null,
+          initialIndex: 3,
+          next: _visible,
+          acceptsChanges: false,
+        ),
+      );
+      for (var i = 0; i < 4; i++) {
+        await tester.tap(_right, kind: PointerDeviceKind.mouse);
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(state.changes, [4, 5, 6, 7]);
+
+      // The app is still displaying the first page that was asked for.
+      state.index = 4;
+      await tester.pump();
+      await tester.tap(_right, kind: PointerDeviceKind.mouse);
+      expect(state.changes, [4, 5, 6, 7, 8]);
+
+      state.index = 7;
+      await tester.pumpAndSettle();
+      expect(_visibleRange(tester), (4, 8));
+    });
+
+    testWidgets('can be navigated with the keyboard', (tester) async {
+      final state = await _pumpPager(
+        tester,
+        const _Pager(
+          pages: null,
+          initialIndex: 3,
+          next: _visible,
+          autofocus: true,
+        ),
+      );
+      expect(await _press(tester, [_arrowRight, _enter, _arrowRight, _enter]), [
+        4,
+        4,
+        5,
+        5,
+      ]);
+      expect(state.changes, [4, 5]);
+      expect(await _press(tester, [_arrowRight, _arrowRight, _enter, _enter]), [
+        6,
+        _right,
+        _right,
+        _right,
+      ]);
+      expect(state.changes, [4, 5, 6, 7]);
+    }, variant: _windows);
   });
 
   group('keyboard', () {

@@ -37,8 +37,19 @@ class _PipsPagerPageState extends State<PipsPagerPage> with PageMixin {
 
   int styledIndex = 0;
 
+  int unknownIndex = 0;
+  int? knownNumberOfPages;
+
   int manyIndex = 0;
   double maxVisiblePips = 7;
+
+  /// Pretends to load a page, and to find out that the eighth one is the last.
+  void loadPage(int index) {
+    setState(() {
+      unknownIndex = index;
+      if (index == 7) knownNumberOfPages = 8;
+    });
+  }
 
   @override
   void dispose() {
@@ -337,6 +348,65 @@ PipsPager(
                             setState(() => maxVisiblePips = value),
                       ),
                     ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        subtitle(
+          content: const Text('A PipsPager with an unknown number of pages'),
+        ),
+        description(
+          content: const Text(
+            'Use this when the pages are loaded on demand. A pip is added each '
+            'time the last one is selected. Here, the pager finds out that '
+            'there are 8 pages when the last one is loaded.',
+          ),
+        ),
+        CodeSnippetCard(
+          codeSnippet: '''
+int index = 0;
+int? numberOfPages;
+
+PipsPager(
+  numberOfPages: numberOfPages,
+  selectedIndex: index,
+  nextButtonVisibility: PipsPagerButtonVisibility.visible,
+  onChanged: (value) {
+    setState(() {
+      index = value;
+      if (isLastPage(value)) numberOfPages = value + 1;
+    });
+  },
+)''',
+          child: Row(
+            children: [
+              Expanded(
+                child: Center(
+                  child: PipsPager(
+                    numberOfPages: knownNumberOfPages,
+                    selectedIndex: unknownIndex,
+                    previousButtonVisibility: PipsPagerButtonVisibility.visible,
+                    nextButtonVisibility: PipsPagerButtonVisibility.visible,
+                    onChanged: loadPage,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 20),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 10,
+                children: [
+                  Text(
+                    'Page ${unknownIndex + 1} of ${knownNumberOfPages ?? '?'}',
+                  ),
+                  Button(
+                    onPressed: () => setState(() {
+                      unknownIndex = 0;
+                      knownNumberOfPages = null;
+                    }),
+                    child: const Text('Reset'),
                   ),
                 ],
               ),

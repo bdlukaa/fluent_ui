@@ -14,6 +14,7 @@
   - Use `maxVisiblePips` to choose how many pips are visible, and `direction` to display them vertically.
   - Use `previousButtonVisibility` and `nextButtonVisibility` to add navigation buttons, and `wrap` to go from the last page to the first one.
   - Use `normalPipStyle`, `selectedPipStyle`, `previousButtonStyle` and `nextButtonStyle` to customize the colors, the sizes and the shapes.
+  - Set `numberOfPages` to null if the number of pages is not known yet, for example when they are loaded on demand.
 * fix: Correctly display the new suggestions when `AutoSuggestBox.items` changes. ([#1397](https://github.com/bdlukaa/fluent_ui/pull/1397))
 * fix: `DatePicker` keeps a valid date when the year changes and stays within the months allowed by `startDate` and `endDate` ([#1396](https://github.com/bdlukaa/fluent_ui/pull/1396))
 * fix: Complete the Arabic translation and correct the word order of the color picker value tooltip ([#1400](https://github.com/bdlukaa/fluent_ui/pull/1400))

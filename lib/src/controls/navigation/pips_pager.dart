@@ -110,12 +110,20 @@ class PipsPager extends StatefulWidget {
     this.nextButtonStyle,
     this.focusNode,
     this.autofocus = false,
-  }) : assert(numberOfPages >= 0, 'The number of pages can not be negative'),
+  }) : assert(
+         numberOfPages == null || numberOfPages >= 0,
+         'The number of pages can not be negative',
+       ),
        assert(selectedIndex >= 0, 'The selected index can not be negative'),
        assert(maxVisiblePips > 0, 'At least one pip must be visible');
 
-  /// The number of pages in the collection.
-  final int numberOfPages;
+  /// The number of pages in the collection, or null if it is not known yet.
+  ///
+  /// If null, the pager starts with [maxVisiblePips] pips and adds one each time
+  /// the last one is selected, so that there is always a next page. This is
+  /// useful when the pages are loaded on demand. Provide the number of pages as
+  /// soon as the last one is known.
+  final int? numberOfPages;
 
   /// The index of the current page.
   ///
@@ -162,6 +170,9 @@ class PipsPager extends StatefulWidget {
 
   /// Whether the previous button navigates from the first page to the last one,
   /// and the next button from the last page to the first one.
+  ///
+  /// This has no effect while [numberOfPages] is null, because the last page is
+  /// not known.
   ///
   /// Defaults to false.
   final bool wrap;
@@ -227,7 +238,7 @@ class PipsPager extends StatefulWidget {
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties
-      ..add(IntProperty('numberOfPages', numberOfPages))
+      ..add(IntProperty('numberOfPages', numberOfPages, ifNull: 'unknown'))
       ..add(IntProperty('selectedIndex', selectedIndex))
       ..add(IntProperty('maxVisiblePips', maxVisiblePips, defaultValue: 5))
       ..add(
@@ -333,10 +344,16 @@ class _PipsPagerState extends State<PipsPager>
   /// Whether the pager was focused with the keyboard.
   bool _isFocused = false;
 
-  int get _visiblePips => math.min(widget.maxVisiblePips, widget.numberOfPages);
+  /// The number of pips, including the ones that are scrolled out of view.
+  ///
+  /// If the number of pages is unknown, it only increases. There is always a pip
+  /// after the selected one.
+  int _pipCount = 0;
+
+  int get _visiblePips => math.min(widget.maxVisiblePips, _pipCount);
 
   int get _selectedIndex =>
-      math.min(widget.selectedIndex, math.max(0, widget.numberOfPages - 1));
+      math.min(widget.selectedIndex, math.max(0, _pipCount - 1));
 
   /// The number of pips that fit in the pager, once it has been laid out.
   int get _fittingPips {
@@ -352,12 +369,13 @@ class _PipsPagerState extends State<PipsPager>
   /// The first and the last pips stay at the edges, and no pip is cut.
   int _firstPipOf(int visiblePips) => (_selectedIndex - visiblePips ~/ 2).clamp(
     0,
-    math.max(0, widget.numberOfPages - visiblePips),
+    math.max(0, _pipCount - visiblePips),
   );
 
   @override
   void initState() {
     super.initState();
+    _updatePipCount();
     _controller = ScrollController(
       initialScrollOffset: _firstPipOf(_visiblePips) * _kPipMainExtent,
       keepScrollOffset: false,
@@ -369,17 +387,19 @@ class _PipsPagerState extends State<PipsPager>
   @override
   void didUpdateWidget(PipsPager oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _updatePipCount();
     if (oldWidget.focusNode == null && widget.focusNode != null) {
       _internalFocusNode?.dispose();
       _internalFocusNode = null;
     }
     final target = _targetIndex;
+    final numberOfPages = widget.numberOfPages;
     if (target != null) {
       final distance = (widget.selectedIndex - target).abs();
       final oldDistance = (oldWidget.selectedIndex - target).abs();
       if (distance == 0 ||
           distance > oldDistance ||
-          target >= widget.numberOfPages) {
+          (numberOfPages != null && target >= numberOfPages)) {
         _targetTimer?.cancel();
         _targetIndex = null;
       }
@@ -402,6 +422,16 @@ class _PipsPagerState extends State<PipsPager>
     _scrollAnimation.dispose();
     _controller.dispose();
     super.dispose();
+  }
+
+  void _updatePipCount() {
+    _pipCount =
+        widget.numberOfPages ??
+        [
+          _pipCount,
+          widget.maxVisiblePips,
+          widget.selectedIndex + 2,
+        ].reduce(math.max);
   }
 
   void _handleScrollTick() {
@@ -452,10 +482,12 @@ class _PipsPagerState extends State<PipsPager>
   /// The page that the previous or the next button navigates to, or null if
   /// there is none.
   int? _targetOf({required bool isNext}) {
-    final lastPage = widget.numberOfPages - 1;
-    if (lastPage < 1) return null;
-
     final target = (_targetIndex ?? _selectedIndex) + (isNext ? 1 : -1);
+    final numberOfPages = widget.numberOfPages;
+    if (numberOfPages == null) return target < 0 ? null : target;
+
+    final lastPage = numberOfPages - 1;
+    if (lastPage < 1) return null;
     if (target >= 0 && target <= lastPage) return target;
     if (!widget.wrap) return null;
     return isNext ? 0 : lastPage;
@@ -629,7 +661,7 @@ class _PipsPagerState extends State<PipsPager>
                 child: FocusableActionDetector(
                   focusNode: _pipsFocusNode,
                   autofocus: widget.autofocus,
-                  enabled: widget.onChanged != null && widget.numberOfPages > 0,
+                  enabled: widget.onChanged != null && _pipCount > 0,
                   actions: {
                     ActivateIntent: CallbackAction<ActivateIntent>(
                       onInvoke: (_) => _select(_focusedIndex),
@@ -653,7 +685,7 @@ class _PipsPagerState extends State<PipsPager>
                         physics: const NeverScrollableScrollPhysics(),
                         padding: EdgeInsets.zero,
                         itemExtent: _kPipMainExtent,
-                        itemCount: widget.numberOfPages,
+                        itemCount: _pipCount,
                         itemBuilder: (context, index) => _Pip(
                           isSelected: index == _selectedIndex,
                           isFocused: _showFocusedPip && index == _focusedIndex,
