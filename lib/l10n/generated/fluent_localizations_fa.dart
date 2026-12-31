@@ -51,6 +51,9 @@ class FluentLocalizationsFa extends FluentLocalizations {
   String get pasteActionLabel => 'چسباندن';
 
   @override
+  String get moveActionLabel => 'انتقال';
+
+  @override
   String get selectAllActionLabel => 'انتخاب همه';
 
   @override

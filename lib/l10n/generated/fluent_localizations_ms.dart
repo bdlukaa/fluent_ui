@@ -51,6 +51,9 @@ class FluentLocalizationsMs extends FluentLocalizations {
   String get pasteActionLabel => 'Tampal';
 
   @override
+  String get moveActionLabel => 'Alih';
+
+  @override
   String get selectAllActionLabel => 'Pilih semua';
 
   @override

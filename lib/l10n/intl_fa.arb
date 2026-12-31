@@ -14,6 +14,7 @@
   "cutActionLabel": "بریدن",
   "copyActionLabel": "کپی کردن",
   "pasteActionLabel": "چسباندن",
+  "moveActionLabel": "انتقال",
   "selectAllActionLabel": "انتخاب همه",
   "newTabLabel": "ایجاد تب جدید",
   "closeTabLabelSuffix": "بستن تب",

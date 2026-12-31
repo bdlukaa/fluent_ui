@@ -51,6 +51,9 @@ class FluentLocalizationsEl extends FluentLocalizations {
   String get pasteActionLabel => 'Επικόλληση';
 
   @override
+  String get moveActionLabel => 'Μετακίνηση';
+
+  @override
   String get selectAllActionLabel => 'Επιλογή όλων';
 
   @override

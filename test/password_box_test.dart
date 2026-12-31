@@ -1,5 +1,5 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/gestures.dart' show kPressTimeout;
+import 'package:flutter/gestures.dart' show PointerDeviceKind, kPressTimeout;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'app_test.dart';
@@ -41,6 +41,12 @@ void main() {
   });
 
   group('PasswordBox reveal button', () {
+    // Touches have pointer events too, so each test runs with both.
+    final kinds = ValueVariant({
+      PointerDeviceKind.touch,
+      PointerDeviceKind.mouse,
+    });
+
     Future<TestGesture> pressRevealButton(WidgetTester tester) async {
       await tester.pumpWidget(wrapApp(child: const PasswordBox()));
       await tester.enterText(find.byType(PasswordBox), 'password');
@@ -48,6 +54,7 @@ void main() {
 
       final gesture = await tester.startGesture(
         tester.getCenter(find.byIcon(FluentIcons.red_eye)),
+        kind: kinds.currentValue!,
       );
       await tester.pump(kPressTimeout);
       return gesture;
@@ -63,7 +70,7 @@ void main() {
       await gesture.up();
       await tester.pumpAndSettle();
       expect(isObscured(tester), isTrue);
-    });
+    }, variant: kinds);
 
     testWidgets('hides the password when released outside of the button', (
       tester,
@@ -75,7 +82,7 @@ void main() {
       await gesture.up();
       await tester.pumpAndSettle();
       expect(isObscured(tester), isTrue);
-    });
+    }, variant: kinds);
 
     testWidgets('hides the password when the press is canceled', (
       tester,
@@ -86,7 +93,28 @@ void main() {
       await gesture.cancel();
       await tester.pumpAndSettle();
       expect(isObscured(tester), isTrue);
-    });
+    }, variant: kinds);
+  });
+
+  testWidgets('PasswordBox does not dispose the focus node it was given', (
+    tester,
+  ) async {
+    final focusNode = FocusNode();
+    addTearDown(focusNode.dispose);
+
+    await tester.pumpWidget(wrapApp(child: PasswordBox(focusNode: focusNode)));
+    await tester.pumpWidget(wrapApp(child: const SizedBox()));
+
+    // Throws if the focus node is already disposed.
+    focusNode.addListener(() {});
+  });
+
+  testWidgets('PasswordBox disposes the focus node it created', (tester) async {
+    await tester.pumpWidget(wrapApp(child: const PasswordBox()));
+    final focusNode = tester.widget<TextBox>(find.byType(TextBox)).focusNode!;
+    await tester.pumpWidget(wrapApp(child: const SizedBox()));
+
+    expect(() => focusNode.addListener(() {}), throwsFlutterError);
   });
 
   testWidgets('PasswordBox shows placeholder when empty', (tester) async {

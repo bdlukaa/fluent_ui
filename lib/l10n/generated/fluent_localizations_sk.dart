@@ -51,6 +51,9 @@ class FluentLocalizationsSk extends FluentLocalizations {
   String get pasteActionLabel => 'Prilepiť';
 
   @override
+  String get moveActionLabel => 'Presunúť';
+
+  @override
   String get selectAllActionLabel => 'Vybrať všetko';
 
   @override

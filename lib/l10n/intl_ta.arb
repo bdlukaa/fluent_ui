@@ -14,6 +14,7 @@
   "cutActionLabel": "வெட்டு",
   "copyActionLabel": "நகல்",
   "pasteActionLabel": "ஒட்டு",
+  "moveActionLabel": "நகர்த்து",
   "selectAllActionLabel": "அனைத்தையும் தெரிவுசெய்",
   "newTabLabel": "புதிய தாவலைச் சேர்",
   "closeTabLabelSuffix": "தாவலை மூடு",

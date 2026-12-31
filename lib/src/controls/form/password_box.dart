@@ -335,14 +335,10 @@ class _PasswordBoxState extends State<PasswordBox> {
   @override
   void dispose() {
     controller!.removeListener(_handleTextChange);
-    if (widget.controller == null) {
-      controller!.dispose();
-    }
+    _internalController?.dispose();
 
     focusNode!.removeListener(_handleFocusChange);
-    if (widget.focusNode != null) {
-      focusNode!.dispose();
-    }
+    _internalNode?.dispose();
     super.dispose();
   }
 
@@ -423,8 +419,8 @@ class _PasswordBoxState extends State<PasswordBox> {
       obscureText: !_isVisible,
       suffix: _canPeek
           ? SmallIconButton(
-              // The pointer can leave the button before it is released. In that
-              // case, the button does not call onTapUp.
+              // The pointer, a finger included, can leave the button before it is
+              // released. In that case, the button does not call onTapUp.
               child: Listener(
                 onPointerUp: (_) => _hidePassword(),
                 onPointerCancel: (_) => _hidePassword(),

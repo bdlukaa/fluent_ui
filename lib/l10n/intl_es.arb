@@ -14,6 +14,7 @@
   "cutActionLabel": "Cortar",
   "copyActionLabel": "Copiar",
   "pasteActionLabel": "Pegar",
+  "moveActionLabel": "Mover",
   "selectAllActionLabel": "Seleccionar todo",
   "undoActionLabel": "Deshacer",
   "newTabLabel": "Añadir nueva pestaña",

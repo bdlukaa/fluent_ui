@@ -14,6 +14,7 @@
   "cutActionLabel": "剪下",
   "copyActionLabel": "複製",
   "pasteActionLabel": "貼上",
+  "moveActionLabel": "移動",
   "selectAllActionLabel": "全選",
   "newTabLabel": "新增標籤",
   "closeTabLabelSuffix": "關閉標籤",

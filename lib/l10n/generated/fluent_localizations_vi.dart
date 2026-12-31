@@ -51,6 +51,9 @@ class FluentLocalizationsVi extends FluentLocalizations {
   String get pasteActionLabel => 'Dán';
 
   @override
+  String get moveActionLabel => 'Di chuyển';
+
+  @override
   String get selectAllActionLabel => 'Chọn tất cả';
 
   @override

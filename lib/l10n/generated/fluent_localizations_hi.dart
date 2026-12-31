@@ -51,6 +51,9 @@ class FluentLocalizationsHi extends FluentLocalizations {
   String get pasteActionLabel => 'पेस्ट';
 
   @override
+  String get moveActionLabel => 'ले जाएँ';
+
+  @override
   String get selectAllActionLabel => 'सब-कुछ सेलेक्ट करें';
 
   @override

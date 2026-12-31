@@ -258,6 +258,12 @@ abstract class FluentLocalizations {
   /// **'Paste'**
   String get pasteActionLabel;
 
+  /// The label displayed next to an item while it is dragged to another list.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get moveActionLabel;
+
   /// The label for the select all button on the text selection controls.
   ///
   /// In en, this message translates to:

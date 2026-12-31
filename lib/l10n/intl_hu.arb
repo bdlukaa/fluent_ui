@@ -14,6 +14,7 @@
   "cutActionLabel": "Kivágás",
   "copyActionLabel": "Másolás",
   "pasteActionLabel": "Beillesztés",
+  "moveActionLabel": "Áthelyezés",
   "selectAllActionLabel": "Mind kijelölése",
   "newTabLabel": "Lap hozzáadása",
   "closeTabLabelSuffix": "Lap bezárása",

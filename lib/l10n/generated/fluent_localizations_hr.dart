@@ -51,6 +51,9 @@ class FluentLocalizationsHr extends FluentLocalizations {
   String get pasteActionLabel => 'Zalijepi';
 
   @override
+  String get moveActionLabel => 'Premjesti';
+
+  @override
   String get selectAllActionLabel => 'Odaberi sve';
 
   @override
