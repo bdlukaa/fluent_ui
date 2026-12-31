@@ -1226,7 +1226,7 @@ class NumberFormBox<T extends num> extends ControllableFormBox {
            assert(debugCheckHasFluentTheme(field.context));
            final theme = FluentTheme.of(field.context);
            void onChangedHandler(T? value) {
-             field.didChange(value.toString());
+             field.didChange(value?.toString());
              onChanged?.call(value);
            }
 

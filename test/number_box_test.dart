@@ -847,6 +847,42 @@ void main() {
     });
   });
 
+  testWidgets('NumberFormBox has no value after it is cleared', (tester) async {
+    final formKey = GlobalKey<FormState>();
+    num? changed = 1;
+    String? saved = 'not saved';
+    await tester.pumpWidget(
+      wrapApp(
+        child: Form(
+          key: formKey,
+          child: NumberFormBox<num>(
+            value: 1,
+            onChanged: (value) => changed = value,
+            onSaved: (value) => saved = value,
+            validator: (value) =>
+                value == null || value.isEmpty ? 'Required' : null,
+          ),
+        ),
+      ),
+    );
+
+    await tester.enterText(find.byType(NumberFormBox<num>), '5');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(changed, 5);
+    expect(formKey.currentState!.validate(), isTrue);
+
+    await tester.enterText(find.byType(NumberFormBox<num>), '');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(changed, isNull);
+    formKey.currentState!.save();
+    expect(saved, isNull);
+    expect(formKey.currentState!.validate(), isFalse);
+    await tester.pump();
+    expect(find.text('Required'), findsOneWidget);
+  });
+
   group('NumberBox min/max updates', () {
     Widget numberBox({
       required int value,
