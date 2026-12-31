@@ -372,6 +372,10 @@ class _MyHomePageState extends State<MyHomePage> with WindowListener {
                 body: navigation.NavigationViewPage(),
               ),
               PaneItem(
+                title: const Text('Pips Pager'),
+                body: navigation.PipsPagerPage(),
+              ),
+              PaneItem(
                 title: const Text('Tab View'),
                 body: navigation.TabViewPage(),
               ),

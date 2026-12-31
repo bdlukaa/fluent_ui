@@ -10,6 +10,9 @@
   - Flip through the items with the buttons displayed on hover, the mouse wheel, a trackpad, the keyboard or a swipe.
   - Use `FlipView.builder` to build the items on demand, `scrollDirection` to flip vertically and `controller` to choose the displayed item.
   - Use `backgroundColor` to customize the background, and `animate` to disable the animation.
+* feat: Add `PipsPager`, which displays the pages of a collection as dots, for example below a `FlipView` ([#979](https://github.com/bdlukaa/fluent_ui/issues/979))
+  - Use `maxVisiblePips` to choose how many pips are visible, and `direction` to display them vertically.
+  - Use `previousButtonVisibility` and `nextButtonVisibility` to add navigation buttons, and `wrap` to go from the last page to the first one.
 * fix: Correctly display the new suggestions when `AutoSuggestBox.items` changes. ([#1397](https://github.com/bdlukaa/fluent_ui/pull/1397))
 * fix: `DatePicker` keeps a valid date when the year changes and stays within the months allowed by `startDate` and `endDate` ([#1396](https://github.com/bdlukaa/fluent_ui/pull/1396))
 * fix: Complete the Arabic translation and correct the word order of the color picker value tooltip ([#1400](https://github.com/bdlukaa/fluent_ui/pull/1400))

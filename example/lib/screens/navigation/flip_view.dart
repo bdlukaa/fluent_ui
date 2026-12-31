@@ -152,7 +152,8 @@ FlipView.builder(
         description(
           content: const Text(
             'Use a PageController to flip to an item from your own code, and '
-            'onPageChanged to know which item is displayed.',
+            'onPageChanged to know which item is displayed. A PipsPager lets '
+            'the user do both.',
           ),
         ),
         CodeSnippetCard(
@@ -164,6 +165,16 @@ FlipView(
   controller: controller,
   onPageChanged: (value) => setState(() => index = value),
   children: [...],
+)
+
+PipsPager(
+  numberOfPages: photos.length,
+  selectedIndex: index,
+  onChanged: (value) => controller.animateToPage(
+    value,
+    duration: theme.slowAnimationDuration,
+    curve: theme.animationCurve,
+  ),
 )
 
 Button(
@@ -189,6 +200,15 @@ Button(
                     for (final (name, color) in photos)
                       _Photo(name: name, color: color),
                   ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: 400,
+                child: PipsPager(
+                  numberOfPages: photos.length,
+                  selectedIndex: index,
+                  onChanged: flipTo,
                 ),
               ),
               const SizedBox(height: 10),
