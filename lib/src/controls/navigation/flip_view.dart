@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fluent_ui/fluent_ui.dart';
+import 'package:fluent_ui/src/controls/navigation/page_arrow.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -736,8 +737,8 @@ class _FlipButton extends StatelessWidget {
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Center(
-                    child: _FlipButtonArrow(
-                      direction: direction,
+                    child: PageArrow(
+                      isNext: direction == _FlipDirection.next,
                       axis: axis,
                       states: states,
                     ),
@@ -747,56 +748,6 @@ class _FlipButton extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _FlipButtonArrow extends StatelessWidget {
-  const _FlipButtonArrow({
-    required this.direction,
-    required this.axis,
-    required this.states,
-  });
-
-  final _FlipDirection direction;
-  final Axis axis;
-  final Set<WidgetState> states;
-
-  @override
-  Widget build(BuildContext context) {
-    final resources = FluentTheme.of(context).resources;
-    final isNext = direction == _FlipDirection.next;
-    final pointsRight =
-        isNext == (Directionality.of(context) == TextDirection.ltr);
-
-    return Transform.scale(
-      scale: states.isPressed ? 0.875 : 1,
-      child: IconTheme.merge(
-        data: IconThemeData(
-          size: 8,
-          color: states.isPressed || states.isHovered
-              ? resources.textFillColorSecondary
-              : resources.controlStrongFillColorDefault,
-        ),
-        child: switch (axis) {
-          Axis.horizontal when pointsRight => const WindowsIcon(
-            WindowsIcons.caret_right_solid8,
-            fallbackIcon: FluentIcons.caret_right_solid8,
-          ),
-          Axis.horizontal => const WindowsIcon(
-            WindowsIcons.caret_left_solid8,
-            fallbackIcon: FluentIcons.caret_left_solid8,
-          ),
-          Axis.vertical when isNext => const WindowsIcon(
-            WindowsIcons.caret_down_solid8,
-            fallbackIcon: FluentIcons.caret_down_solid8,
-          ),
-          Axis.vertical => const WindowsIcon(
-            WindowsIcons.caret_up_solid8,
-            fallbackIcon: FluentIcons.caret_up_solid8,
-          ),
-        },
       ),
     );
   }

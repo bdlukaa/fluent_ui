@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:fluent_ui/fluent_ui.dart';
+import 'package:fluent_ui/src/controls/navigation/page_arrow.dart';
 import 'package:flutter/foundation.dart';
 
 /// The size of a pip along the axis of the pager.
@@ -9,12 +11,39 @@ const double _kPipMainExtent = 12;
 /// The size of a pip across the axis of the pager.
 const double _kPipCrossExtent = 24;
 
+/// The size of the previous and next buttons.
+const double _kButtonExtent = 24;
+
+/// Determines when a navigation button of a [PipsPager] is visible.
+///
+/// Unless it is [collapsed], a button keeps its space while it is hidden, so
+/// that the pips don't move.
+///
+/// See also:
+///
+///  * [PipsPager.previousButtonVisibility], for the previous button
+///  * [PipsPager.nextButtonVisibility], for the next button
+enum PipsPagerButtonVisibility {
+  /// The button is visible, except when there is no page to navigate to.
+  visible,
+
+  /// The button is visible only when the mouse is over the pager, except when
+  /// there is no page to navigate to.
+  visibleOnPointerOver,
+
+  /// The button is never visible and doesn't take any space.
+  collapsed,
+}
+
 /// Displays the pages of a collection as dots, called pips, and lets the user
 /// navigate to one of them.
 ///
 /// Use a [PipsPager] when the pages don't need to be numbered, such as below a
 /// [FlipView]. It takes little space even if there are many pages, because it
 /// displays [maxVisiblePips] pips at most and scrolls to the selected one.
+///
+/// Set [previousButtonVisibility] and [nextButtonVisibility] to add buttons that
+/// navigate to the previous and to the next page.
 ///
 /// ![PipsPager showcase](https://learn.microsoft.com/en-us/windows/apps/design/controls/images/pipspager-flipview-example.png)
 ///
@@ -62,6 +91,9 @@ class PipsPager extends StatefulWidget {
     super.key,
     this.maxVisiblePips = 5,
     this.direction = Axis.horizontal,
+    this.previousButtonVisibility = PipsPagerButtonVisibility.collapsed,
+    this.nextButtonVisibility = PipsPagerButtonVisibility.collapsed,
+    this.wrap = false,
   }) : assert(numberOfPages >= 0, 'The number of pages can not be negative'),
        assert(selectedIndex >= 0, 'The selected index can not be negative'),
        assert(maxVisiblePips > 0, 'At least one pip must be visible');
@@ -98,6 +130,26 @@ class PipsPager extends StatefulWidget {
   /// Defaults to [Axis.horizontal].
   final Axis direction;
 
+  /// When the button that navigates to the previous page is visible.
+  ///
+  /// It is hidden on the first page, unless [wrap] is true.
+  ///
+  /// Defaults to [PipsPagerButtonVisibility.collapsed].
+  final PipsPagerButtonVisibility previousButtonVisibility;
+
+  /// When the button that navigates to the next page is visible.
+  ///
+  /// It is hidden on the last page, unless [wrap] is true.
+  ///
+  /// Defaults to [PipsPagerButtonVisibility.collapsed].
+  final PipsPagerButtonVisibility nextButtonVisibility;
+
+  /// Whether the previous button navigates from the first page to the last one,
+  /// and the next button from the last page to the first one.
+  ///
+  /// Defaults to false.
+  final bool wrap;
+
   @override
   State<PipsPager> createState() => _PipsPagerState();
 
@@ -115,6 +167,21 @@ class PipsPager extends StatefulWidget {
           defaultValue: Axis.horizontal,
         ),
       )
+      ..add(
+        EnumProperty<PipsPagerButtonVisibility>(
+          'previousButtonVisibility',
+          previousButtonVisibility,
+          defaultValue: PipsPagerButtonVisibility.collapsed,
+        ),
+      )
+      ..add(
+        EnumProperty<PipsPagerButtonVisibility>(
+          'nextButtonVisibility',
+          nextButtonVisibility,
+          defaultValue: PipsPagerButtonVisibility.collapsed,
+        ),
+      )
+      ..add(FlagProperty('wrap', value: wrap, ifTrue: 'wraps'))
       ..add(ObjectFlagProperty.has('onChanged', onChanged));
   }
 }
@@ -131,6 +198,16 @@ class _PipsPagerState extends State<PipsPager>
   final _scrollTween = Tween<double>(begin: 0, end: 0);
 
   double? _viewportExtent;
+  bool _isHovered = false;
+
+  /// The page the user asked for, until [PipsPager.selectedIndex] reaches it.
+  ///
+  /// Successive clicks on the buttons are relative to this page, because the
+  /// index may only change when the animation of the pages is halfway through.
+  int? _targetIndex;
+
+  /// Forgets [_targetIndex] if the page doesn't change.
+  Timer? _targetTimer;
 
   int get _visiblePips => math.min(widget.maxVisiblePips, widget.numberOfPages);
 
@@ -163,6 +240,17 @@ class _PipsPagerState extends State<PipsPager>
   @override
   void didUpdateWidget(PipsPager oldWidget) {
     super.didUpdateWidget(oldWidget);
+    final target = _targetIndex;
+    if (target != null) {
+      final distance = (widget.selectedIndex - target).abs();
+      final oldDistance = (oldWidget.selectedIndex - target).abs();
+      if (distance == 0 ||
+          distance > oldDistance ||
+          target >= widget.numberOfPages) {
+        _targetTimer?.cancel();
+        _targetIndex = null;
+      }
+    }
     if (oldWidget.selectedIndex != widget.selectedIndex ||
         oldWidget.numberOfPages != widget.numberOfPages ||
         oldWidget.maxVisiblePips != widget.maxVisiblePips) {
@@ -173,6 +261,7 @@ class _PipsPagerState extends State<PipsPager>
 
   @override
   void dispose() {
+    _targetTimer?.cancel();
     _scrollAnimation.dispose();
     _controller.dispose();
     super.dispose();
@@ -224,9 +313,42 @@ class _PipsPagerState extends State<PipsPager>
       ..animateTo(1, curve: theme.animationCurve);
   }
 
-  void _select(int index) {
-    if (index != _selectedIndex) widget.onChanged?.call(index);
+  /// The page that the previous or the next button navigates to, or null if
+  /// there is none.
+  int? _targetOf({required bool isNext}) {
+    final lastPage = widget.numberOfPages - 1;
+    if (lastPage < 1) return null;
+
+    final target = (_targetIndex ?? _selectedIndex) + (isNext ? 1 : -1);
+    if (target >= 0 && target <= lastPage) return target;
+    if (!widget.wrap) return null;
+    return isNext ? 0 : lastPage;
   }
+
+  void _select(int index) {
+    if (index == (_targetIndex ?? _selectedIndex)) return;
+
+    setState(() => _targetIndex = index);
+    _targetTimer?.cancel();
+    _targetTimer = Timer(
+      FluentTheme.of(context).slowAnimationDuration,
+      () => setState(() => _targetIndex = null),
+    );
+    widget.onChanged?.call(index);
+  }
+
+  bool _isVisible(PipsPagerButtonVisibility visibility, int? page) {
+    if (page == null) return false;
+    return switch (visibility) {
+      PipsPagerButtonVisibility.visible => true,
+      PipsPagerButtonVisibility.visibleOnPointerOver =>
+        _isHovered && widget.onChanged != null,
+      PipsPagerButtonVisibility.collapsed => false,
+    };
+  }
+
+  VoidCallback? _navigateTo(int? page) =>
+      page == null || widget.onChanged == null ? null : () => _select(page);
 
   @override
   Widget build(BuildContext context) {
@@ -234,40 +356,100 @@ class _PipsPagerState extends State<PipsPager>
     final isHorizontal = widget.direction == Axis.horizontal;
     final mainExtent = _visiblePips * _kPipMainExtent;
 
-    return Flex(
-      direction: widget.direction,
-      mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Flexible(
-          child: SizedBox(
-            width: isHorizontal ? mainExtent : _kPipCrossExtent,
-            height: isHorizontal ? _kPipCrossExtent : mainExtent,
-            child: ScrollConfiguration(
-              behavior: ScrollConfiguration.of(
-                context,
-              ).copyWith(scrollbars: false),
-              child: NotificationListener<ScrollMetricsNotification>(
-                onNotification: _handleMetricsChanged,
-                child: ListView.builder(
-                  controller: _controller,
-                  scrollDirection: widget.direction,
-                  physics: const NeverScrollableScrollPhysics(),
-                  padding: EdgeInsets.zero,
-                  itemExtent: _kPipMainExtent,
-                  itemCount: widget.numberOfPages,
-                  itemBuilder: (context, index) => _Pip(
-                    isSelected: index == _selectedIndex,
-                    onPressed: widget.onChanged == null
-                        ? null
-                        : () => _select(index),
+    final previousPage = _targetOf(isNext: false);
+    final nextPage = _targetOf(isNext: true);
+
+    return MouseRegion(
+      onEnter: (_) => setState(() => _isHovered = true),
+      onExit: (_) => setState(() => _isHovered = false),
+      child: Flex(
+        direction: widget.direction,
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (widget.previousButtonVisibility !=
+              PipsPagerButtonVisibility.collapsed)
+            _NavigationButton(
+              isNext: false,
+              axis: widget.direction,
+              isVisible: _isVisible(
+                widget.previousButtonVisibility,
+                previousPage,
+              ),
+              onPressed: _navigateTo(previousPage),
+            ),
+          // The key keeps the scroll offset when the buttons are added or removed.
+          Flexible(
+            key: const ValueKey('pips'),
+            child: SizedBox(
+              width: isHorizontal ? mainExtent : _kPipCrossExtent,
+              height: isHorizontal ? _kPipCrossExtent : mainExtent,
+              child: ScrollConfiguration(
+                behavior: ScrollConfiguration.of(
+                  context,
+                ).copyWith(scrollbars: false),
+                child: NotificationListener<ScrollMetricsNotification>(
+                  onNotification: _handleMetricsChanged,
+                  child: ListView.builder(
+                    controller: _controller,
+                    scrollDirection: widget.direction,
+                    physics: const NeverScrollableScrollPhysics(),
+                    padding: EdgeInsets.zero,
+                    itemExtent: _kPipMainExtent,
+                    itemCount: widget.numberOfPages,
+                    itemBuilder: (context, index) => _Pip(
+                      isSelected: index == _selectedIndex,
+                      onPressed: widget.onChanged == null
+                          ? null
+                          : () => _select(index),
+                    ),
                   ),
                 ),
               ),
             ),
           ),
+          if (widget.nextButtonVisibility !=
+              PipsPagerButtonVisibility.collapsed)
+            _NavigationButton(
+              isNext: true,
+              axis: widget.direction,
+              isVisible: _isVisible(widget.nextButtonVisibility, nextPage),
+              onPressed: _navigateTo(nextPage),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The button that navigates to the previous or to the next page.
+class _NavigationButton extends StatelessWidget {
+  const _NavigationButton({
+    required this.isNext,
+    required this.axis,
+    required this.isVisible,
+    required this.onPressed,
+  });
+
+  final bool isNext;
+  final Axis axis;
+  final bool isVisible;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Opacity(
+      opacity: isVisible ? 1 : 0,
+      child: SizedBox.square(
+        dimension: _kButtonExtent,
+        child: HoverButton(
+          focusEnabled: false,
+          onPressed: onPressed,
+          builder: (context, states) => Center(
+            child: PageArrow(isNext: isNext, axis: axis, states: states),
+          ),
         ),
-      ],
+      ),
     );
   }
 }
