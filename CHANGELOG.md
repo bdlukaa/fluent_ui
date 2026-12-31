@@ -13,6 +13,7 @@
 * fix: `CalendarView` shows every day of its display range ([#1398](https://github.com/bdlukaa/fluent_ui/pull/1398))
 * fix: `ComboBox` popup shadow is no longer clipped ([#1402](https://github.com/bdlukaa/fluent_ui/issues/1402))
 * fix: `PasswordBox` disposes the right focus node ([#1409](https://github.com/bdlukaa/fluent_ui/pull/1409))
+* fix: `PasswordBox` hides the password again when the reveal button is released outside of its bounds ([#1410](https://github.com/bdlukaa/fluent_ui/pull/1410))
 
 ## 4.18.2+1
 

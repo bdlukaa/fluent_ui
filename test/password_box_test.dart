@@ -1,4 +1,5 @@
 import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind, kPressTimeout;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'app_test.dart';
@@ -37,6 +38,62 @@ void main() {
     await tester.pump();
 
     expect(find.byIcon(FluentIcons.red_eye), findsOneWidget);
+  });
+
+  group('PasswordBox reveal button', () {
+    // Touches have pointer events too, so each test runs with both.
+    final kinds = ValueVariant({
+      PointerDeviceKind.touch,
+      PointerDeviceKind.mouse,
+    });
+
+    Future<TestGesture> pressRevealButton(WidgetTester tester) async {
+      await tester.pumpWidget(wrapApp(child: const PasswordBox()));
+      await tester.enterText(find.byType(PasswordBox), 'password');
+      await tester.pumpAndSettle();
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byIcon(FluentIcons.red_eye)),
+        kind: kinds.currentValue!,
+      );
+      await tester.pump(kPressTimeout);
+      return gesture;
+    }
+
+    bool isObscured(WidgetTester tester) =>
+        tester.widget<EditableText>(find.byType(EditableText)).obscureText;
+
+    testWidgets('shows the password while it is pressed', (tester) async {
+      final gesture = await pressRevealButton(tester);
+      expect(isObscured(tester), isFalse);
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(isObscured(tester), isTrue);
+    }, variant: kinds);
+
+    testWidgets('hides the password when released outside of the button', (
+      tester,
+    ) async {
+      final gesture = await pressRevealButton(tester);
+      expect(isObscured(tester), isFalse);
+
+      await gesture.moveTo(Offset.zero);
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(isObscured(tester), isTrue);
+    }, variant: kinds);
+
+    testWidgets('hides the password when the press is canceled', (
+      tester,
+    ) async {
+      final gesture = await pressRevealButton(tester);
+      expect(isObscured(tester), isFalse);
+
+      await gesture.cancel();
+      await tester.pumpAndSettle();
+      expect(isObscured(tester), isTrue);
+    }, variant: kinds);
   });
 
   testWidgets('PasswordBox does not dispose the focus node it was given', (

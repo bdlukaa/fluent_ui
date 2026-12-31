@@ -404,6 +404,10 @@ class _PasswordBoxState extends State<PasswordBox> {
     }
   }
 
+  void _hidePassword() {
+    if (mounted && peek) setState(() => peek = false);
+  }
+
   @override
   Widget build(BuildContext context) {
     return TextBox(
@@ -415,27 +419,22 @@ class _PasswordBoxState extends State<PasswordBox> {
       obscureText: !_isVisible,
       suffix: _canPeek
           ? SmallIconButton(
-              child: IconButton(
-                icon: const WindowsIcon(
-                  WindowsIcons.red_eye,
-                  fallbackIcon: FluentIcons.red_eye,
+              // The pointer, a finger included, can leave the button before it is
+              // released. In that case, the button does not call onTapUp.
+              child: Listener(
+                onPointerUp: (_) => _hidePassword(),
+                onPointerCancel: (_) => _hidePassword(),
+                child: IconButton(
+                  icon: const WindowsIcon(
+                    WindowsIcons.red_eye,
+                    fallbackIcon: FluentIcons.red_eye,
+                  ),
+                  // todo: half eye icon, like WinUI3 ?
+                  onPressed: null,
+                  onTapDown: widget.enabled
+                      ? (_) => setState(() => peek = true)
+                      : null,
                 ),
-                // todo: half eye icon, like WinUI3 ?
-                onPressed: null,
-                onTapDown: widget.enabled
-                    ? (_) {
-                        setState(() {
-                          peek = true;
-                        });
-                      }
-                    : null,
-                onTapUp: widget.enabled
-                    ? (_) {
-                        setState(() {
-                          peek = false;
-                        });
-                      }
-                    : null,
               ),
             )
           : null,
