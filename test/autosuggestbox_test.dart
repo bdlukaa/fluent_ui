@@ -147,6 +147,68 @@ void main() {
     expect(controller.text, 'Banana');
   });
 
+  testWidgets('AutoSuggestBox leaves candidate navigation to the IME', (
+    tester,
+  ) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    final highlighted = <String>[];
+    await tester.pumpWidget(
+      wrapApp(
+        child: Column(
+          children: [
+            AutoSuggestBox<String>(
+              controller: controller,
+              items: [
+                for (final text in ['你好', '你们'])
+                  AutoSuggestBoxItem<String>(
+                    label: text,
+                    value: text,
+                    onFocusChange: (focused) {
+                      if (focused) highlighted.add(text);
+                    },
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.showKeyboard(find.byType(EditableText));
+    const marked = TextEditingValue(
+      text: '你',
+      selection: TextSelection.collapsed(offset: 1),
+      composing: TextRange(start: 0, end: 1),
+    );
+    tester.testTextInput.updateEditingValue(marked);
+    await tester.pumpAndSettle();
+    expect(find.text('你好'), findsOneWidget);
+
+    for (final key in [
+      LogicalKeyboardKey.arrowDown,
+      LogicalKeyboardKey.arrowUp,
+      LogicalKeyboardKey.escape,
+    ]) {
+      await tester.sendKeyEvent(key);
+      await tester.pumpAndSettle();
+      expect(highlighted, isEmpty);
+      expect(controller.value, marked);
+      expect(find.text('你好'), findsOneWidget);
+    }
+
+    // A commit can clear the composing range without changing the text.
+    tester.testTextInput.updateEditingValue(
+      marked.copyWith(composing: TextRange.empty),
+    );
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    expect(highlighted, ['你好']);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('你好'), findsNothing);
+  });
+
   testWidgets(
     'AutoSuggestBox keeps the keyboard selection when rebuilt with equal items',
     (tester) async {

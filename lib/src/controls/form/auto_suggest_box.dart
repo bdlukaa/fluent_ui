@@ -405,6 +405,9 @@ class AutoSuggestBox<T> extends StatefulWidget {
   /// * Enter - select the current focused item
   /// * Escape - close the suggestions overlay
   ///
+  /// While an input method is composing text, Up, Down and Escape are
+  /// reserved for navigating or canceling its candidates.
+  ///
   /// Defaults to `true`
   final bool enableKeyboardControls;
 
@@ -826,6 +829,15 @@ class AutoSuggestBoxState<T> extends State<AutoSuggestBox<T>> {
             if (!(event is KeyDownEvent || event is KeyRepeatEvent) ||
                 !widget.enableKeyboardControls) {
               return KeyEventResult.ignored;
+            }
+
+            final value = _controller.value;
+            if (value.isComposingRangeValid &&
+                !value.composing.isCollapsed &&
+                (event.logicalKey == LogicalKeyboardKey.arrowDown ||
+                    event.logicalKey == LogicalKeyboardKey.arrowUp ||
+                    event.logicalKey == LogicalKeyboardKey.escape)) {
+              return KeyEventResult.skipRemainingHandlers;
             }
 
             if (event.logicalKey == LogicalKeyboardKey.escape) {

@@ -61,7 +61,9 @@ class _AutoSuggestBoxPageState extends State<AutoSuggestBoxPage>
         const Text(
           'A text control that makes suggestions to users as they type. The app '
           'is notified when text has been changed by the user and is responsible '
-          'for providing relevant suggestions for this control to display.',
+          'for providing relevant suggestions for this control to display. '
+          'Try composing a cat name with an input method. Up, Down and Escape '
+          'are available to the input method until composition ends.',
         ),
         subtitle(content: const Text('A basic AutoSuggestBox')),
         CodeSnippetCard(
