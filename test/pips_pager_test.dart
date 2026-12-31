@@ -178,19 +178,24 @@ Finder _pip(WidgetTester tester, int index) {
   return find.byWidget(pip);
 }
 
-/// The size and the color of the dot at [index].
-(double, Color?) _dot(WidgetTester tester, int index) {
+/// The size and the decoration of the dot at [index].
+(Size, ShapeDecoration) _dotDecoration(WidgetTester tester, int index) {
   final dot = find.descendant(
     of: _pip(tester, index),
     matching: find.byWidgetPredicate(
       (widget) =>
-          widget is DecoratedBox &&
-          widget.decoration is BoxDecoration &&
-          (widget.decoration as BoxDecoration).shape == BoxShape.circle,
+          widget is DecoratedBox && widget.decoration is ShapeDecoration,
     ),
   );
-  final decoration = tester.widget<DecoratedBox>(dot).decoration;
-  return (tester.getSize(dot).width, (decoration as BoxDecoration).color);
+  // The first one is the background, and the last ones are the focus border.
+  final decoration = tester.widget<DecoratedBox>(dot.at(1)).decoration;
+  return (tester.getSize(dot.at(1)), decoration as ShapeDecoration);
+}
+
+/// The size and the color of the dot at [index].
+(double, Color?) _dot(WidgetTester tester, int index) {
+  final (size, decoration) = _dotDecoration(tester, index);
+  return (size.width, decoration.color);
 }
 
 ResourceDictionary _resources(WidgetTester tester) =>
@@ -714,6 +719,151 @@ void main() {
       );
       await _tap(tester, _left);
       expect(state.changes, [4, 5, 4, 3, 1]);
+    });
+  });
+
+  group('style', () {
+    ShapeDecoration background(WidgetTester tester, Finder finder) {
+      final box = find.descendant(
+        of: finder,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is DecoratedBox && widget.decoration is ShapeDecoration,
+        ),
+      );
+      final decoration = tester.widget<DecoratedBox>(box.first).decoration;
+      return decoration as ShapeDecoration;
+    }
+
+    Future<void> pumpStyles(
+      WidgetTester tester, {
+      ButtonStyle? normalPip,
+      ButtonStyle? selectedPip,
+      ButtonStyle? previous,
+      ButtonStyle? next,
+      bool enabled = true,
+    }) async {
+      await tester.pumpWidget(
+        wrapApp(
+          child: Center(
+            child: PipsPager(
+              numberOfPages: 3,
+              selectedIndex: 1,
+              onChanged: enabled ? (_) {} : null,
+              previousButtonVisibility: _visible,
+              nextButtonVisibility: _visible,
+              normalPipStyle: normalPip,
+              selectedPipStyle: selectedPip,
+              previousButtonStyle: previous,
+              nextButtonStyle: next,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('customizes the normal and the selected pips', (tester) async {
+      await pumpStyles(
+        tester,
+        normalPip: const ButtonStyle(
+          foregroundColor: WidgetStatePropertyAll(Color(0xFF111111)),
+          iconSize: WidgetStatePropertyAll(5),
+        ),
+        selectedPip: const ButtonStyle(
+          backgroundColor: WidgetStatePropertyAll(Color(0xFF222222)),
+          shape: WidgetStatePropertyAll(RoundedRectangleBorder()),
+        ),
+      );
+      final color = _resources(tester).controlStrongFillColorDefault;
+
+      expect(_dot(tester, 0), (5, const Color(0xFF111111)));
+      expect(_dotDecoration(tester, 0).$2.shape, const CircleBorder());
+      expect(background(tester, _pip(tester, 0)).color, isNull);
+
+      expect(_dot(tester, 1), (6, color));
+      expect(
+        _dotDecoration(tester, 1).$2.shape,
+        const RoundedRectangleBorder(),
+      );
+      expect(
+        background(tester, _pip(tester, 1)).color,
+        const Color(0xFF222222),
+      );
+    });
+
+    testWidgets('depends on the states', (tester) async {
+      final style = ButtonStyle(
+        foregroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) return Colors.white;
+          if (states.contains(WidgetState.selected)) return Colors.black;
+          if (states.contains(WidgetState.pressed)) return Colors.red;
+          if (states.contains(WidgetState.hovered)) return Colors.blue;
+          return null;
+        }),
+      );
+      await pumpStyles(tester, normalPip: style, selectedPip: style);
+      final color = _resources(tester).controlStrongFillColorDefault;
+      expect(_dot(tester, 0), (4, color));
+      expect(_dot(tester, 1), (6, Colors.black));
+
+      final mouse = await _mouse(tester, _pipCenter(tester, 0));
+      expect(_dot(tester, 0), (6, Colors.blue));
+      await mouse.down(_pipCenter(tester, 0));
+      await tester.pump(kPressTimeout);
+      expect(_dot(tester, 0), (4, Colors.red));
+      await mouse.up();
+      await tester.pumpAndSettle();
+
+      await pumpStyles(
+        tester,
+        normalPip: style,
+        selectedPip: style,
+        enabled: false,
+      );
+      expect(_dot(tester, 0).$2, Colors.white);
+      expect(_dot(tester, 1).$2, Colors.white);
+    });
+
+    testWidgets('does not change the size of the pager', (tester) async {
+      const style = ButtonStyle(iconSize: WidgetStatePropertyAll(50));
+      await pumpStyles(tester, normalPip: style, selectedPip: style);
+
+      expect(_dotDecoration(tester, 0).$1, const Size.square(12));
+      expect(tester.getSize(_pip(tester, 0)), const Size(12, 24));
+      expect(tester.getSize(find.byType(PipsPager)), const Size(84, 24));
+    });
+
+    testWidgets('customizes each button', (tester) async {
+      await pumpStyles(
+        tester,
+        previous: const ButtonStyle(
+          foregroundColor: WidgetStatePropertyAll(Color(0xFF111111)),
+          iconSize: WidgetStatePropertyAll(10),
+        ),
+        next: const ButtonStyle(
+          backgroundColor: WidgetStatePropertyAll(Color(0xFF222222)),
+          shape: WidgetStatePropertyAll(CircleBorder()),
+        ),
+      );
+      IconThemeData arrow(Finder button) => IconTheme.of(
+        tester.element(
+          find.descendant(of: button, matching: find.byType(WindowsIcon)),
+        ),
+      );
+
+      expect(arrow(_left).color, const Color(0xFF111111));
+      expect(arrow(_left).size, 10);
+      expect(background(tester, _left).color, isNull);
+
+      expect(
+        arrow(_right).color,
+        _resources(tester).controlStrongFillColorDefault,
+      );
+      expect(arrow(_right).size, 8);
+      expect(background(tester, _right).color, const Color(0xFF222222));
+      expect(background(tester, _right).shape, const CircleBorder());
+      expect(tester.getSize(_right), const Size.square(24));
     });
   });
 

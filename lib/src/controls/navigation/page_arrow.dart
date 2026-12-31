@@ -11,6 +11,7 @@ class PageArrow extends StatelessWidget {
     required this.axis,
     required this.states,
     super.key,
+    this.style,
   });
 
   /// Whether the arrow points to the next page, or to the previous one.
@@ -24,6 +25,9 @@ class PageArrow extends StatelessWidget {
   /// The states of the button.
   final Set<WidgetState> states;
 
+  /// Customizes the color and the size of the arrow.
+  final ButtonStyle? style;
+
   @override
   Widget build(BuildContext context) {
     final resources = FluentTheme.of(context).resources;
@@ -34,12 +38,14 @@ class PageArrow extends StatelessWidget {
       scale: states.isPressed ? 0.875 : 1,
       child: IconTheme.merge(
         data: IconThemeData(
-          size: 8,
-          color: states.isDisabled
-              ? resources.controlStrongFillColorDisabled
-              : states.isPressed || states.isHovered
-              ? resources.textFillColorSecondary
-              : resources.controlStrongFillColorDefault,
+          size: style?.iconSize?.resolve(states) ?? 8,
+          color:
+              style?.foregroundColor?.resolve(states) ??
+              (states.isDisabled
+                  ? resources.controlStrongFillColorDisabled
+                  : states.isPressed || states.isHovered
+                  ? resources.textFillColorSecondary
+                  : resources.controlStrongFillColorDefault),
         ),
         child: switch (axis) {
           Axis.horizontal when pointsRight => const WindowsIcon(

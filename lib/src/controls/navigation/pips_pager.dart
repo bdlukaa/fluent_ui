@@ -15,6 +15,11 @@ const double _kPipCrossExtent = 24;
 /// The size of the previous and next buttons.
 const double _kButtonExtent = 24;
 
+/// The shape of the background of the buttons and of the pips.
+const ShapeBorder _kBackgroundShape = RoundedRectangleBorder(
+  borderRadius: BorderRadius.all(Radius.circular(4)),
+);
+
 /// Determines when a navigation button of a [PipsPager] is visible.
 ///
 /// Unless it is [collapsed], a button keeps its space while it is hidden, so
@@ -99,6 +104,10 @@ class PipsPager extends StatefulWidget {
     this.previousButtonVisibility = PipsPagerButtonVisibility.collapsed,
     this.nextButtonVisibility = PipsPagerButtonVisibility.collapsed,
     this.wrap = false,
+    this.normalPipStyle,
+    this.selectedPipStyle,
+    this.previousButtonStyle,
+    this.nextButtonStyle,
     this.focusNode,
     this.autofocus = false,
   }) : assert(numberOfPages >= 0, 'The number of pages can not be negative'),
@@ -157,6 +166,52 @@ class PipsPager extends StatefulWidget {
   /// Defaults to false.
   final bool wrap;
 
+  /// The style of the pips that are not selected.
+  ///
+  /// {@template fluent_ui.PipsPager.pipStyle}
+  /// Only these properties are used:
+  ///
+  ///  * [ButtonStyle.foregroundColor], the color of the pip
+  ///  * [ButtonStyle.iconSize], the size of the pip, up to 12
+  ///  * [ButtonStyle.shape], the shape of the pip, which is a circle by default
+  ///  * [ButtonStyle.backgroundColor], the color displayed behind the pip
+  ///
+  /// The properties that are null, or that resolve to null, keep the default
+  /// look. The area that receives the clicks always has the same size.
+  /// {@endtemplate}
+  ///
+  /// See also:
+  ///
+  ///  * [selectedPipStyle], the style of the selected pip
+  final ButtonStyle? normalPipStyle;
+
+  /// The style of the selected pip.
+  ///
+  /// It doesn't inherit from [normalPipStyle].
+  ///
+  /// {@macro fluent_ui.PipsPager.pipStyle}
+  final ButtonStyle? selectedPipStyle;
+
+  /// The style of the button that navigates to the previous page.
+  ///
+  /// {@template fluent_ui.PipsPager.buttonStyle}
+  /// Only these properties are used:
+  ///
+  ///  * [ButtonStyle.foregroundColor], the color of the arrow
+  ///  * [ButtonStyle.iconSize], the size of the arrow
+  ///  * [ButtonStyle.backgroundColor], the color of the button
+  ///  * [ButtonStyle.shape], the shape of the button
+  ///
+  /// The properties that are null, or that resolve to null, keep the default
+  /// look.
+  /// {@endtemplate}
+  final ButtonStyle? previousButtonStyle;
+
+  /// The style of the button that navigates to the next page.
+  ///
+  /// {@macro fluent_ui.PipsPager.buttonStyle}
+  final ButtonStyle? nextButtonStyle;
+
   /// The focus node of the pips.
   ///
   /// The previous and next buttons have their own focus nodes.
@@ -197,6 +252,34 @@ class PipsPager extends StatefulWidget {
         ),
       )
       ..add(FlagProperty('wrap', value: wrap, ifTrue: 'wraps'))
+      ..add(
+        DiagnosticsProperty<ButtonStyle>(
+          'normalPipStyle',
+          normalPipStyle,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<ButtonStyle>(
+          'selectedPipStyle',
+          selectedPipStyle,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<ButtonStyle>(
+          'previousButtonStyle',
+          previousButtonStyle,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<ButtonStyle>(
+          'nextButtonStyle',
+          nextButtonStyle,
+          defaultValue: null,
+        ),
+      )
       ..add(DiagnosticsProperty('focusNode', focusNode, defaultValue: null))
       ..add(
         FlagProperty(
@@ -528,6 +611,7 @@ class _PipsPagerState extends State<PipsPager>
               _NavigationButton(
                 isNext: false,
                 focusNode: _previousFocusNode,
+                style: widget.previousButtonStyle,
                 axis: widget.direction,
                 isVisible: _isVisible(
                   widget.previousButtonVisibility,
@@ -535,7 +619,8 @@ class _PipsPagerState extends State<PipsPager>
                 ),
                 onPressed: _navigateTo(previousPage),
               ),
-            // The key keeps the scroll offset when the buttons are added or removed.
+            // The key keeps the scroll offset when the buttons are added or
+            // removed.
             Flexible(
               key: const ValueKey('pips'),
               child: SizedBox(
@@ -572,6 +657,9 @@ class _PipsPagerState extends State<PipsPager>
                         itemBuilder: (context, index) => _Pip(
                           isSelected: index == _selectedIndex,
                           isFocused: _showFocusedPip && index == _focusedIndex,
+                          style: index == _selectedIndex
+                              ? widget.selectedPipStyle
+                              : widget.normalPipStyle,
                           onPressed: widget.onChanged == null
                               ? null
                               : () => _handlePipPressed(index),
@@ -587,6 +675,7 @@ class _PipsPagerState extends State<PipsPager>
               _NavigationButton(
                 isNext: true,
                 focusNode: _nextFocusNode,
+                style: widget.nextButtonStyle,
                 axis: widget.direction,
                 isVisible: _isVisible(widget.nextButtonVisibility, nextPage),
                 onPressed: _navigateTo(nextPage),
@@ -603,6 +692,7 @@ class _NavigationButton extends StatelessWidget {
   const _NavigationButton({
     required this.isNext,
     required this.focusNode,
+    required this.style,
     required this.axis,
     required this.isVisible,
     required this.onPressed,
@@ -610,6 +700,7 @@ class _NavigationButton extends StatelessWidget {
 
   final bool isNext;
   final FocusNode focusNode;
+  final ButtonStyle? style;
   final Axis axis;
   final bool isVisible;
   final VoidCallback? onPressed;
@@ -626,8 +717,19 @@ class _NavigationButton extends StatelessWidget {
           builder: (context, states) => FocusBorder(
             focused: states.isFocused,
             renderOutside: false,
-            child: Center(
-              child: PageArrow(isNext: isNext, axis: axis, states: states),
+            child: DecoratedBox(
+              decoration: ShapeDecoration(
+                color: style?.backgroundColor?.resolve(states),
+                shape: style?.shape?.resolve(states) ?? _kBackgroundShape,
+              ),
+              child: Center(
+                child: PageArrow(
+                  isNext: isNext,
+                  axis: axis,
+                  states: states,
+                  style: style,
+                ),
+              ),
             ),
           ),
         ),
@@ -641,11 +743,13 @@ class _Pip extends StatelessWidget {
   const _Pip({
     required this.isSelected,
     required this.isFocused,
+    required this.style,
     required this.onPressed,
   });
 
   final bool isSelected;
   final bool isFocused;
+  final ButtonStyle? style;
   final VoidCallback? onPressed;
 
   @override
@@ -655,23 +759,39 @@ class _Pip extends StatelessWidget {
     return HoverButton(
       focusEnabled: false,
       onPressed: onPressed,
-      builder: (context, states) {
+      builder: (context, buttonStates) {
+        final states = {
+          ...buttonStates,
+          if (isSelected) WidgetState.selected,
+          if (isFocused) WidgetState.focused,
+        };
         final isLarge = !states.isPressed && (isSelected || states.isHovered);
+        final size = style?.iconSize?.resolve(states) ?? (isLarge ? 6 : 4);
+        final color =
+            style?.foregroundColor?.resolve(states) ??
+            (states.isDisabled
+                ? resources.controlStrongFillColorDisabled
+                : states.isPressed || states.isHovered
+                ? resources.textFillColorSecondary
+                : resources.controlStrongFillColorDefault);
 
         return FocusBorder(
           focused: isFocused,
           renderOutside: false,
-          child: Center(
-            child: SizedBox.square(
-              dimension: isLarge ? 6 : 4,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: states.isDisabled
-                      ? resources.controlStrongFillColorDisabled
-                      : states.isPressed || states.isHovered
-                      ? resources.textFillColorSecondary
-                      : resources.controlStrongFillColorDefault,
+          child: DecoratedBox(
+            decoration: ShapeDecoration(
+              color: style?.backgroundColor?.resolve(states),
+              shape: _kBackgroundShape,
+            ),
+            child: Center(
+              child: SizedBox.square(
+                dimension: math.min(size, _kPipMainExtent),
+                child: DecoratedBox(
+                  decoration: ShapeDecoration(
+                    color: color,
+                    shape:
+                        style?.shape?.resolve(states) ?? const CircleBorder(),
+                  ),
                 ),
               ),
             ),

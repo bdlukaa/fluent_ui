@@ -35,6 +35,8 @@ class _PipsPagerPageState extends State<PipsPagerPage> with PageMixin {
   PipsPagerButtonVisibility nextButtonVisibility =
       PipsPagerButtonVisibility.visible;
 
+  int styledIndex = 0;
+
   int manyIndex = 0;
   double maxVisiblePips = 7;
 
@@ -47,6 +49,15 @@ class _PipsPagerPageState extends State<PipsPagerPage> with PageMixin {
   @override
   Widget build(BuildContext context) {
     final theme = FluentTheme.of(context);
+    final buttonStyle = ButtonStyle(
+      foregroundColor: WidgetStatePropertyAll(theme.accentColor),
+      backgroundColor: WidgetStateProperty.resolveWith((states) {
+        return states.isHovered
+            ? theme.resources.subtleFillColorSecondary
+            : theme.resources.subtleFillColorTransparent;
+      }),
+      shape: const WidgetStatePropertyAll(CircleBorder()),
+    );
 
     return ScaffoldPage.scrollable(
       header: const PageHeader(title: Text('PipsPager')),
@@ -217,6 +228,64 @@ PipsPager(
                 ],
               ),
             ],
+          ),
+        ),
+        subtitle(content: const Text('A PipsPager with custom styles')),
+        description(
+          content: const Text(
+            'The styles customize the color, the size and the shape of the '
+            'pips and of the buttons.',
+          ),
+        ),
+        CodeSnippetCard(
+          codeSnippet: '''
+PipsPager(
+  numberOfPages: 5,
+  selectedIndex: index,
+  previousButtonVisibility: PipsPagerButtonVisibility.visible,
+  nextButtonVisibility: PipsPagerButtonVisibility.visible,
+  normalPipStyle: const ButtonStyle(
+    iconSize: WidgetStatePropertyAll(6),
+    shape: WidgetStatePropertyAll(RoundedRectangleBorder()),
+  ),
+  selectedPipStyle: ButtonStyle(
+    foregroundColor: WidgetStatePropertyAll(theme.accentColor),
+    iconSize: const WidgetStatePropertyAll(10),
+    shape: const WidgetStatePropertyAll(RoundedRectangleBorder()),
+  ),
+  previousButtonStyle: buttonStyle,
+  nextButtonStyle: buttonStyle,
+  onChanged: (value) => setState(() => index = value),
+)
+
+final buttonStyle = ButtonStyle(
+  foregroundColor: WidgetStatePropertyAll(theme.accentColor),
+  backgroundColor: WidgetStateProperty.resolveWith((states) {
+    return states.isHovered
+        ? theme.resources.subtleFillColorSecondary
+        : theme.resources.subtleFillColorTransparent;
+  }),
+  shape: const WidgetStatePropertyAll(CircleBorder()),
+);''',
+          child: Center(
+            child: PipsPager(
+              numberOfPages: 5,
+              selectedIndex: styledIndex,
+              previousButtonVisibility: PipsPagerButtonVisibility.visible,
+              nextButtonVisibility: PipsPagerButtonVisibility.visible,
+              normalPipStyle: const ButtonStyle(
+                iconSize: WidgetStatePropertyAll(6),
+                shape: WidgetStatePropertyAll(RoundedRectangleBorder()),
+              ),
+              selectedPipStyle: ButtonStyle(
+                foregroundColor: WidgetStatePropertyAll(theme.accentColor),
+                iconSize: const WidgetStatePropertyAll(10),
+                shape: const WidgetStatePropertyAll(RoundedRectangleBorder()),
+              ),
+              previousButtonStyle: buttonStyle,
+              nextButtonStyle: buttonStyle,
+              onChanged: (value) => setState(() => styledIndex = value),
+            ),
           ),
         ),
         subtitle(content: const Text('A PipsPager with many pages')),
