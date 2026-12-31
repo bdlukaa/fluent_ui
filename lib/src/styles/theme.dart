@@ -1,6 +1,12 @@
 import 'package:fluent_ui/fluent_ui.dart';
+import 'package:fluent_ui/src/styles/tokens/fluent_tokens.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+
+import 'tokens/presets/resource_dictionary_bridge.dart';
+import 'tokens/presets/fluent1_preset.dart';
+import 'tokens/presets/fluent2_preset.dart';
+import 'tokens/presets/winui3_preset.dart';
 
 /// Applies a Fluent Design theme to descendant widgets.
 ///
@@ -421,8 +427,58 @@ class FluentThemeData with Diagnosticable {
   /// throughout the theme for consistent styling.
   final ResourceDictionary resources;
 
+  /// The active Microsoft Fluent design language variant (`winUI3`, `fluent2`,
+  /// `fluent1`, or `auto`).
+  final FluentDesignSystem designSystem;
+
+  /// Border treatment used by interactive text inputs (`bottomAccent` or
+  /// `fullOutline`).
+  final FluentInputBorderStyle inputBorderStyle;
+
+  /// Perceptual OKLCH neutral surface tinting strength (`0.0` to `1.0`).
+  ///
+  /// When `0.0` (default), pure compile-time `static const` neutral palettes
+  /// are used with zero runtime overhead.
+  final double neutralTintAmount;
+
+  /// Optional custom hue source for neutral surface tinting. Defaults to
+  /// [accentColor] when [neutralTintAmount] > `0.0`.
+  final Color? neutralTintColor;
+
+  /// Unified Tier 3 semantic color tokens resolved for this theme.
+  final FluentColorTokens colors;
+
+  /// Unified Tier 3 corner radius & stroke width tokens.
+  final FluentRadiusTokens radii;
+
+  /// Unified Tier 3 layout spacing & control padding tokens.
+  final FluentSpacingTokens spacing;
+
+  /// Unified Tier 3 elevation shadow tokens.
+  final FluentShadowTokens shadows;
+
+  /// Unified Tier 3 animation duration & easing curve tokens.
+  final FluentMotionTokens motion;
+
+  /// Unified Tier 3 Mica, Acrylic, and translucent backdrop tokens.
+  final FluentBackdropTokens backdrops;
+
   /// Creates a new instance of [FluentThemeData].
+  ///
+  /// Defaults to [FluentDesignSystem.winUI3] for backwards compatibility and
+  /// zero-overhead `static const` startup when default colors are used.
   factory FluentThemeData({
+    FluentDesignSystem designSystem = FluentDesignSystem.winUI3,
+    FluentInputBorderStyle? inputBorderStyle,
+    double neutralTintAmount = 0.0,
+    Color? neutralTintColor,
+    bool highContrast = false,
+    FluentColorTokens? colors,
+    FluentRadiusTokens? radii,
+    FluentSpacingTokens? spacing,
+    FluentShadowTokens? shadows,
+    FluentMotionTokens? motion,
+    FluentBackdropTokens? backdrops,
     Brightness? brightness,
     VisualDensity? visualDensity,
     Typography? typography,
@@ -465,52 +521,158 @@ class FluentThemeData with Diagnosticable {
     ResourceDictionary? resources,
   }) {
     brightness ??= Brightness.light;
-
     final isLight = brightness == Brightness.light;
+    final resolvedSystem = designSystem.resolve();
+    final clampedTint = neutralTintAmount.clamp(0.0, 1.0);
 
+    // 1. Resolve Tier 2 -> Tier 3 Colors (0 ms fast path when default)
+    final resolvedColors =
+        colors ??
+        switch (resolvedSystem) {
+          FluentDesignSystem.winUI3 ||
+          FluentDesignSystem.auto => WinUI3Preset.resolve(
+            brightness: brightness,
+            accentColor: accentColor,
+            neutralTintAmount: clampedTint,
+            neutralTintColor: neutralTintColor,
+            isHighContrast: highContrast,
+          ),
+          FluentDesignSystem.fluent2 => Fluent2Preset.resolve(
+            brightness: brightness,
+            accentColor: accentColor,
+            neutralTintAmount: clampedTint,
+            neutralTintColor: neutralTintColor,
+            isHighContrast: highContrast,
+          ),
+          FluentDesignSystem.fluent1 => Fluent1Preset.resolve(
+            brightness: brightness,
+            accentColor: accentColor,
+            neutralTintAmount: clampedTint,
+            neutralTintColor: neutralTintColor,
+            isHighContrast: highContrast,
+          ),
+        };
+
+    // 2. Attach static const Non-Color Token Scales
+    final resolvedRadii =
+        radii ??
+        switch (resolvedSystem) {
+          FluentDesignSystem.winUI3 ||
+          FluentDesignSystem.auto => FluentRadiusTokens.winUI3,
+          FluentDesignSystem.fluent2 => FluentRadiusTokens.fluent2,
+          FluentDesignSystem.fluent1 => FluentRadiusTokens.fluent1,
+        };
+
+    final resolvedSpacing =
+        spacing ??
+        switch (resolvedSystem) {
+          FluentDesignSystem.winUI3 ||
+          FluentDesignSystem.auto => FluentSpacingTokens.winUI3,
+          FluentDesignSystem.fluent2 => FluentSpacingTokens.fluent2,
+          FluentDesignSystem.fluent1 => FluentSpacingTokens.fluent1,
+        };
+
+    final resolvedShadows = shadows ??
+        switch (resolvedSystem) {
+          FluentDesignSystem.winUI3 || FluentDesignSystem.auto =>
+            isLight ? FluentShadowTokens.winUI3Light : FluentShadowTokens.winUI3Dark,
+          FluentDesignSystem.fluent2 =>
+            isLight ? FluentShadowTokens.fluent2Light : FluentShadowTokens.fluent2Dark,
+          FluentDesignSystem.fluent1 => FluentShadowTokens.fluent1,
+        };
+
+    final resolvedMotion = motion ??
+        switch (resolvedSystem) {
+          FluentDesignSystem.winUI3 ||
+          FluentDesignSystem.auto =>
+            FluentMotionTokens.winUI3,
+          FluentDesignSystem.fluent2 => FluentMotionTokens.fluent2,
+          FluentDesignSystem.fluent1 => FluentMotionTokens.fluent1,
+        };
+
+    final resolvedBackdrops = backdrops ??
+        switch (resolvedSystem) {
+          FluentDesignSystem.winUI3 || FluentDesignSystem.auto =>
+            isLight
+                ? FluentBackdropTokens.winUI3Light
+                : FluentBackdropTokens.winUI3Dark,
+          FluentDesignSystem.fluent2 =>
+            isLight
+                ? FluentBackdropTokens.fluent2Light
+                : FluentBackdropTokens.fluent2Dark,
+          FluentDesignSystem.fluent1 =>
+            isLight
+                ? FluentBackdropTokens.fluent1Light
+                : FluentBackdropTokens.fluent1Dark,
+        };
+
+
+    inputBorderStyle ??= resolvedSystem.defaultInputBorderStyle;
+
+    // 3. Bridge Legacy ResourceDictionary
+    final isDefaultWinUI3 =
+        resolvedSystem == FluentDesignSystem.winUI3 &&
+        colors == null &&
+        accentColor == null &&
+        clampedTint <= 0.0 &&
+        !highContrast;
+    resources ??= isDefaultWinUI3
+        ? (isLight
+              ? const ResourceDictionary.light()
+              : const ResourceDictionary.dark())
+        : ResourceDictionaryBridge.fromTokens(resolvedColors);
     visualDensity ??= VisualDensity.adaptivePlatformDensity;
-    fasterAnimationDuration ??= const Duration(milliseconds: 83);
-    fastAnimationDuration ??= const Duration(milliseconds: 167);
-    mediumAnimationDuration ??= const Duration(milliseconds: 250);
+    fasterAnimationDuration ??= resolvedMotion.faster;
+    fastAnimationDuration ??= resolvedMotion.fast;
+    mediumAnimationDuration ??= resolvedMotion.normal;
     slowAnimationDuration ??= const Duration(milliseconds: 358);
-    resources ??= isLight
-        ? const ResourceDictionary.light()
-        : const ResourceDictionary.dark();
     animationCurve ??= standardCurve;
     cursorOpacityAnimates ??= false;
     accentColor ??= Colors.blue;
-    activeColor ??= Colors.white;
-    inactiveColor ??= isLight ? Colors.black : Colors.white;
-    inactiveBackgroundColor ??= isLight
-        ? const Color(0xFFd6d6d6)
-        : const Color(0xFF292929);
+    activeColor ??= resolvedColors.neutralForegroundOnBrand;
+    inactiveColor ??= resolvedColors.neutralForeground1;
+    inactiveBackgroundColor ??= resolvedColors.neutralBackgroundDisabled;
     shadowColor ??= isLight ? Colors.black : Colors.grey[130];
     scaffoldBackgroundColor ??= resources.layerOnAcrylicFillColorDefault;
     acrylicBackgroundColor ??= isLight
         ? const Color(0xFFFCFCFC)
         : const Color(0xFF2C2C2C);
-    acrylicTintOpacity ??= isLight ? 0.0 : 0.15;
-    acrylicLuminosityOpacity ??= isLight ? 0.85 : 0.96;
+    acrylicTintOpacity ??= resolvedBackdrops.acrylicTintOpacity;
+    acrylicLuminosityOpacity ??= resolvedBackdrops.acrylicLuminosityOpacity;
     acrylicFallbackColor ??= isLight
         ? const Color(0xFFF9F9F9)
         : const Color(0xFF2C2C2C);
     micaBackgroundColor ??= resources.solidBackgroundFillColorBase;
-    menuColor ??= isLight ? const Color(0xFFf9f9f9) : const Color(0xFF2c2c2c);
+    menuColor ??= resolvedColors.neutralBackground1;
     cardColor ??= resources.cardBackgroundFillColorDefault;
     selectionColor ??= accentColor.normal;
-    typography = Typography.fromBrightness(
-      brightness: brightness,
-      color: resources.textFillColorPrimary,
-    ).merge(typography).apply(fontFamily: fontFamily);
+
+    final baseTypography = switch (resolvedSystem) {
+      FluentDesignSystem.winUI3 || FluentDesignSystem.auto => Typography.winUI3(
+        brightness: brightness,
+        color: resources.textFillColorPrimary,
+      ),
+      FluentDesignSystem.fluent2 => Typography.fluent2(
+        brightness: brightness,
+        color: resources.textFillColorPrimary,
+      ),
+      FluentDesignSystem.fluent1 => Typography.fluent1(
+        brightness: brightness,
+        color: resources.textFillColorPrimary,
+      ),
+    };
+    typography = baseTypography.merge(typography).apply(fontFamily: fontFamily);
+
     focusTheme ??= const FocusThemeData();
     buttonTheme ??= const ButtonThemeData();
     checkboxTheme ??= const CheckboxThemeData();
     commandBarTheme ??= const CommandBarThemeData();
     toggleButtonTheme ??= const ToggleButtonThemeData();
     toggleSwitchTheme ??= const ToggleSwitchThemeData();
-    iconTheme ??= isLight
-        ? const IconThemeData(color: Colors.black, size: 18)
-        : const IconThemeData(color: Colors.white, size: 18);
+    iconTheme ??= IconThemeData(
+      color: resolvedColors.neutralForeground1,
+      size: 18,
+    );
     dialogTheme ??= const ContentDialogThemeData();
     tooltipTheme ??= const TooltipThemeData();
     dividerTheme ??= const DividerThemeData();
@@ -525,8 +687,17 @@ class FluentThemeData with Diagnosticable {
     sliderTheme ??= const SliderThemeData();
     infoBarTheme ??= const InfoBarThemeData();
     scrollbarTheme ??= const ScrollbarThemeData();
-
     return FluentThemeData.raw(
+      designSystem: resolvedSystem,
+      inputBorderStyle: inputBorderStyle,
+      neutralTintAmount: clampedTint,
+      neutralTintColor: neutralTintColor,
+      colors: resolvedColors,
+      radii: resolvedRadii,
+      spacing: resolvedSpacing,
+      shadows: resolvedShadows,
+      motion: resolvedMotion,
+      backdrops: resolvedBackdrops,
       brightness: brightness,
       visualDensity: visualDensity,
       fasterAnimationDuration: fasterAnimationDuration,
@@ -541,8 +712,8 @@ class FluentThemeData with Diagnosticable {
       inactiveBackgroundColor: inactiveBackgroundColor,
       scaffoldBackgroundColor: scaffoldBackgroundColor,
       acrylicBackgroundColor: acrylicBackgroundColor,
-      acrylicTintOpacity: acrylicTintOpacity,
-      acrylicLuminosityOpacity: acrylicLuminosityOpacity,
+      acrylicTintOpacity: acrylicTintOpacity!,
+      acrylicLuminosityOpacity: acrylicLuminosityOpacity!,
       acrylicFallbackColor: acrylicFallbackColor,
       micaBackgroundColor: micaBackgroundColor,
       shadowColor: shadowColor,
@@ -569,7 +740,104 @@ class FluentThemeData with Diagnosticable {
     );
   }
 
-  /// Creates a new instance of [FluentThemeData].
+  /// Automatically selects [FluentDesignSystem.winUI3] on Windows and
+  /// [FluentDesignSystem.fluent2] on Web, macOS, iOS, Android, and Linux.
+  factory FluentThemeData.auto({
+    Brightness? brightness,
+    AccentColor? accentColor,
+    VisualDensity? visualDensity,
+    double neutralTintAmount = 0.0,
+    Color? neutralTintColor,
+    bool highContrast = false,
+    FluentInputBorderStyle? inputBorderStyle,
+    String? fontFamily,
+  }) {
+    return FluentThemeData(
+      designSystem: FluentDesignSystem.auto,
+      brightness: brightness,
+      accentColor: accentColor,
+      visualDensity: visualDensity,
+      neutralTintAmount: neutralTintAmount,
+      neutralTintColor: neutralTintColor,
+      highContrast: highContrast,
+      inputBorderStyle: inputBorderStyle,
+      fontFamily: fontFamily,
+    );
+  }
+
+  /// Creates a theme configured with WinUI 3 (Windows 11) design tokens.
+  factory FluentThemeData.winUI3({
+    Brightness? brightness,
+    AccentColor? accentColor,
+    VisualDensity? visualDensity,
+    double neutralTintAmount = 0.0,
+    Color? neutralTintColor,
+    bool highContrast = false,
+    FluentInputBorderStyle? inputBorderStyle,
+    String? fontFamily,
+  }) {
+    return FluentThemeData(
+      designSystem: FluentDesignSystem.winUI3,
+      brightness: brightness,
+      accentColor: accentColor,
+      visualDensity: visualDensity,
+      neutralTintAmount: neutralTintAmount,
+      neutralTintColor: neutralTintColor,
+      highContrast: highContrast,
+      inputBorderStyle: inputBorderStyle,
+      fontFamily: fontFamily,
+    );
+  }
+
+  /// Creates a theme configured with Fluent 2 (Fluent UI v9 / Web) design tokens.
+  factory FluentThemeData.fluent2({
+    Brightness? brightness,
+    AccentColor? accentColor,
+    VisualDensity? visualDensity,
+    double neutralTintAmount = 0.0,
+    Color? neutralTintColor,
+    bool highContrast = false,
+    FluentInputBorderStyle? inputBorderStyle,
+    String? fontFamily,
+  }) {
+    return FluentThemeData(
+      designSystem: FluentDesignSystem.fluent2,
+      brightness: brightness,
+      accentColor: accentColor,
+      visualDensity: visualDensity,
+      neutralTintAmount: neutralTintAmount,
+      neutralTintColor: neutralTintColor,
+      highContrast: highContrast,
+      inputBorderStyle: inputBorderStyle,
+      fontFamily: fontFamily,
+    );
+  }
+
+  /// Creates a theme configured with Fluent 1 (Fabric / Fluent UI v8) design tokens.
+  factory FluentThemeData.fluent1({
+    Brightness? brightness,
+    AccentColor? accentColor,
+    VisualDensity? visualDensity,
+    double neutralTintAmount = 0.0,
+    Color? neutralTintColor,
+    bool highContrast = false,
+    FluentInputBorderStyle? inputBorderStyle,
+    String? fontFamily,
+  }) {
+    return FluentThemeData(
+      designSystem: FluentDesignSystem.fluent1,
+      brightness: brightness,
+      accentColor: accentColor,
+      visualDensity: visualDensity,
+      neutralTintAmount: neutralTintAmount,
+      neutralTintColor: neutralTintColor,
+      highContrast: highContrast,
+      inputBorderStyle: inputBorderStyle,
+      fontFamily: fontFamily,
+    );
+  }
+
+  /// Creates a new instance of [FluentThemeData] directly from raw fields.
   const FluentThemeData.raw({
     required this.typography,
     required this.accentColor,
@@ -606,6 +874,16 @@ class FluentThemeData with Diagnosticable {
     required this.cardColor,
     required this.resources,
     required this.selectionColor,
+    this.designSystem = FluentDesignSystem.winUI3,
+    this.inputBorderStyle = FluentInputBorderStyle.bottomAccent,
+    this.neutralTintAmount = 0.0,
+    this.neutralTintColor,
+    this.colors = WinUI3Preset.light,
+    this.radii = FluentRadiusTokens.winUI3,
+    this.spacing = FluentSpacingTokens.winUI3,
+    this.shadows = FluentShadowTokens.winUI3Light,
+    this.motion = FluentMotionTokens.winUI3,
+    this.backdrops = FluentBackdropTokens.winUI3Light,
     this.acrylicTintOpacity = 0.15,
     this.acrylicLuminosityOpacity = 0.96,
     this.acrylicFallbackColor = const Color(0xFF2C2C2C),
@@ -639,8 +917,19 @@ class FluentThemeData with Diagnosticable {
   /// The [t] argument represents position on the timeline, with 0.0 meaning
   /// that the interpolation has not started, returning [a], and 1.0 meaning
   /// that the interpolation has finished, returning [b].
-  static FluentThemeData lerp(FluentThemeData a, FluentThemeData b, double t) {
+    static FluentThemeData lerp(FluentThemeData a, FluentThemeData b, double t) {
     return FluentThemeData.raw(
+      designSystem: t < 0.5 ? a.designSystem : b.designSystem,
+      inputBorderStyle: t < 0.5 ? a.inputBorderStyle : b.inputBorderStyle,
+      neutralTintAmount:
+          a.neutralTintAmount + (b.neutralTintAmount - a.neutralTintAmount) * t,
+      neutralTintColor: Color.lerp(a.neutralTintColor, b.neutralTintColor, t),
+      colors: FluentColorTokens.lerp(a.colors, b.colors, t),
+      radii: FluentRadiusTokens.lerp(a.radii, b.radii, t),
+      spacing: FluentSpacingTokens.lerp(a.spacing, b.spacing, t),
+      shadows: FluentShadowTokens.lerp(a.shadows, b.shadows, t),
+      motion: FluentMotionTokens.lerp(a.motion, b.motion, t),
+      backdrops: FluentBackdropTokens.lerp(a.backdrops, b.backdrops, t),
       brightness: t < 0.5 ? a.brightness : b.brightness,
       visualDensity: t < 0.5 ? a.visualDensity : b.visualDensity,
       resources: ResourceDictionary.lerp(a.resources, b.resources, t),
@@ -756,6 +1045,16 @@ class FluentThemeData with Diagnosticable {
   /// Creates a copy of this [FluentThemeData] with the given fields replaced
   /// with new values.
   FluentThemeData copyWith({
+    FluentDesignSystem? designSystem,
+    FluentInputBorderStyle? inputBorderStyle,
+    double? neutralTintAmount,
+    Color? neutralTintColor,
+    FluentColorTokens? colors,
+    FluentRadiusTokens? radii,
+    FluentSpacingTokens? spacing,
+    FluentShadowTokens? shadows,
+    FluentMotionTokens? motion,
+    FluentBackdropTokens? backdrops,
     Brightness? brightness,
     VisualDensity? visualDensity,
     Typography? typography,
@@ -797,6 +1096,16 @@ class FluentThemeData with Diagnosticable {
     ResourceDictionary? resources,
   }) {
     return FluentThemeData.raw(
+      designSystem: designSystem ?? this.designSystem,
+      inputBorderStyle: inputBorderStyle ?? this.inputBorderStyle,
+      neutralTintAmount: neutralTintAmount ?? this.neutralTintAmount,
+      neutralTintColor: neutralTintColor ?? this.neutralTintColor,
+      colors: colors ?? this.colors,
+      radii: radii ?? this.radii,
+      spacing: spacing ?? this.spacing,
+      shadows: shadows ?? this.shadows,
+      motion: motion ?? this.motion,
+      backdrops: backdrops ?? this.backdrops,
       brightness: brightness ?? this.brightness,
       visualDensity: visualDensity ?? this.visualDensity,
       typography: this.typography.merge(typography),
@@ -852,6 +1161,16 @@ class FluentThemeData with Diagnosticable {
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties
+      ..add(EnumProperty<FluentDesignSystem>('designSystem', designSystem))
+      ..add(EnumProperty<FluentInputBorderStyle>('inputBorderStyle', inputBorderStyle))
+      ..add(DoubleProperty('neutralTintAmount', neutralTintAmount))
+      ..add(ColorProperty('neutralTintColor', neutralTintColor, defaultValue: null))
+      ..add(DiagnosticsProperty<FluentColorTokens>('colors', colors))
+      ..add(DiagnosticsProperty<FluentRadiusTokens>('radii', radii))
+      ..add(DiagnosticsProperty<FluentSpacingTokens>('spacing', spacing))
+      ..add(DiagnosticsProperty<FluentShadowTokens>('shadows', shadows))
+      ..add(DiagnosticsProperty<FluentMotionTokens>('motion', motion))
+      ..add(DiagnosticsProperty<FluentBackdropTokens>('backdrops', backdrops))
       ..add(ColorProperty('accentColor', accentColor))
       ..add(ColorProperty('activeColor', activeColor))
       ..add(ColorProperty('inactiveColor', inactiveColor))

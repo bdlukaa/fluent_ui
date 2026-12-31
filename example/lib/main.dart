@@ -89,22 +89,23 @@ class MyApp extends StatelessWidget {
           themeMode: appTheme.mode,
           debugShowCheckedModeBanner: false,
           color: appTheme.color,
-          darkTheme: FluentThemeData(
-            brightness: Brightness.dark,
-            accentColor: appTheme.color,
-            visualDensity: appTheme.visualDensity,
+          darkTheme: appTheme.resolveAppTheme(Brightness.dark).copyWith(
             focusTheme: FocusThemeData(
               glowFactor: is10footScreen(context) ? 2.0 : 0.0,
             ),
-            fontFamily: kIsWeb ? 'Segoe UI' : null,
+            typography: kIsWeb
+                ? Typography.fromBrightness(brightness: Brightness.dark)
+                    .apply(fontFamily: 'Segoe UI')
+                : null,
           ),
-          theme: FluentThemeData(
-            accentColor: appTheme.color,
-            visualDensity: appTheme.visualDensity,
+          theme: appTheme.resolveAppTheme(Brightness.light).copyWith(
             focusTheme: FocusThemeData(
               glowFactor: is10footScreen(context) ? 2.0 : 0.0,
             ),
-            fontFamily: kIsWeb ? 'Segoe UI' : null,
+            typography: kIsWeb
+                ? Typography.fromBrightness(brightness: Brightness.light)
+                    .apply(fontFamily: 'Segoe UI')
+                : null,
           ),
           locale: appTheme.locale,
           builder: (final context, final child) {
@@ -210,18 +211,53 @@ class _MyHomePageState extends State<MyHomePage> with WindowListener {
             ),
           ),
         ),
-        endHeader: Tooltip(
-          message: 'Toggle theme',
-          child: ToggleButton(
-            checked: theme.brightness == Brightness.dark,
-            onChanged: (final v) {
-              if (v) {
-                appTheme.mode = ThemeMode.dark;
-              } else {
-                appTheme.mode = ThemeMode.light;
-              }
-            },
-            child: const Icon(WindowsIcons.lightbulb, size: 16),
+        endHeader: Padding(
+          padding: const EdgeInsetsDirectional.only(end: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 8,
+            children: [
+              Tooltip(
+                message: 'Design System (resets custom overrides)',
+                child: SizedBox(
+                  height: 32,
+                  child: ComboBox<FluentDesignSystem>(
+                    value: appTheme.designSystem,
+                    onChanged: (final value) {
+                      if (value != null) {
+                        appTheme.setDesignSystem(value);
+                      }
+                    },
+                    items: [
+                      for (final system in FluentDesignSystem.values)
+                        ComboBoxItem<FluentDesignSystem>(
+                          value: system,
+                          child: Text(switch (system) {
+                            FluentDesignSystem.auto => 'Auto',
+                            FluentDesignSystem.winUI3 => 'WinUI 3',
+                            FluentDesignSystem.fluent2 => 'Fluent 2',
+                            FluentDesignSystem.fluent1 => 'Fluent 1',
+                          }),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              Tooltip(
+                message: 'Toggle theme',
+                child: ToggleButton(
+                  checked: theme.brightness == Brightness.dark,
+                  onChanged: (final v) {
+                    if (v) {
+                      appTheme.mode = ThemeMode.dark;
+                    } else {
+                      appTheme.mode = ThemeMode.light;
+                    }
+                  },
+                  child: const Icon(WindowsIcons.lightbulb, size: 16),
+                ),
+              ),
+            ],
           ),
         ),
         captionControls: const WindowButtons(),
@@ -273,6 +309,25 @@ class _MyHomePageState extends State<MyHomePage> with WindowListener {
             icon: const WindowsIcon(WindowsIcons.home),
             title: const Text('Home'),
             body: const HomePage(),
+          ),
+          PaneItemExpander(
+            icon: const WindowsIcon(WindowsIcons.color),
+            title: const Text('Design Principles'),
+            body: theming.ThemePage(),
+            items: [
+              PaneItem(
+                title: const Text('Colors'),
+                body: theming.ColorsPage(),
+              ),
+              PaneItem(
+                title: const Text('Typography'),
+                body: theming.TypographyPage(),
+              ),
+              PaneItem(
+                title: const Text('Icons'),
+                body: theming.IconsPage(set: WindowsIcons.allIcons),
+              ),
+            ],
           ),
           PaneItemHeader(header: const Text('Controls')),
           PaneItemExpander(
