@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:fluent_ui/src/controls/navigation/page_arrow.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 /// The size of a pip along the axis of the pager.
 const double _kPipMainExtent = 12;
@@ -44,6 +45,10 @@ enum PipsPagerButtonVisibility {
 ///
 /// Set [previousButtonVisibility] and [nextButtonVisibility] to add buttons that
 /// navigate to the previous and to the next page.
+///
+/// The pips are a single tab stop, which starts on the selected one. The arrow
+/// keys move the focus between the visible pips and the buttons, and the enter
+/// and space keys navigate to the focused pip.
 ///
 /// ![PipsPager showcase](https://learn.microsoft.com/en-us/windows/apps/design/controls/images/pipspager-flipview-example.png)
 ///
@@ -94,6 +99,8 @@ class PipsPager extends StatefulWidget {
     this.previousButtonVisibility = PipsPagerButtonVisibility.collapsed,
     this.nextButtonVisibility = PipsPagerButtonVisibility.collapsed,
     this.wrap = false,
+    this.focusNode,
+    this.autofocus = false,
   }) : assert(numberOfPages >= 0, 'The number of pages can not be negative'),
        assert(selectedIndex >= 0, 'The selected index can not be negative'),
        assert(maxVisiblePips > 0, 'At least one pip must be visible');
@@ -150,6 +157,14 @@ class PipsPager extends StatefulWidget {
   /// Defaults to false.
   final bool wrap;
 
+  /// The focus node of the pips.
+  ///
+  /// The previous and next buttons have their own focus nodes.
+  final FocusNode? focusNode;
+
+  /// {@macro flutter.widgets.Focus.autofocus}
+  final bool autofocus;
+
   @override
   State<PipsPager> createState() => _PipsPagerState();
 
@@ -182,6 +197,15 @@ class PipsPager extends StatefulWidget {
         ),
       )
       ..add(FlagProperty('wrap', value: wrap, ifTrue: 'wraps'))
+      ..add(DiagnosticsProperty('focusNode', focusNode, defaultValue: null))
+      ..add(
+        FlagProperty(
+          'autofocus',
+          value: autofocus,
+          defaultValue: false,
+          ifTrue: 'autofocus',
+        ),
+      )
       ..add(ObjectFlagProperty.has('onChanged', onChanged));
   }
 }
@@ -209,28 +233,50 @@ class _PipsPagerState extends State<PipsPager>
   /// Forgets [_targetIndex] if the page doesn't change.
   Timer? _targetTimer;
 
+  final _previousFocusNode = FocusNode(debugLabel: 'PipsPager previous button');
+  final _nextFocusNode = FocusNode(debugLabel: 'PipsPager next button');
+  FocusNode? _internalFocusNode;
+  FocusNode get _pipsFocusNode =>
+      widget.focusNode ??
+      (_internalFocusNode ??= FocusNode(debugLabel: 'PipsPager pips'));
+
+  /// The pip that the arrow keys move from when the pips are focused.
+  ///
+  /// The pips share a focus node, because a pip that is scrolled out of view is
+  /// removed from the tree and would lose the focus.
+  int _focusedIndex = 0;
+  bool _showFocusedPip = false;
+
+  /// Whether the pager was focused with the keyboard.
+  bool _isFocused = false;
+
   int get _visiblePips => math.min(widget.maxVisiblePips, widget.numberOfPages);
 
   int get _selectedIndex =>
       math.min(widget.selectedIndex, math.max(0, widget.numberOfPages - 1));
 
-  /// The scroll offset that centers the selected pip when [visiblePips] pips are
-  /// visible.
+  /// The number of pips that fit in the pager, once it has been laid out.
+  int get _fittingPips {
+    if (_visiblePips == 0 || !_controller.hasClients) return _visiblePips;
+    final extent = _controller.position.viewportDimension;
+    final fittingPips = (extent + precisionErrorTolerance) ~/ _kPipMainExtent;
+    return fittingPips.clamp(1, _visiblePips);
+  }
+
+  /// The first visible pip when the selected one is centered and [visiblePips]
+  /// pips are visible.
   ///
   /// The first and the last pips stay at the edges, and no pip is cut.
-  double _offsetFor(int visiblePips) {
-    final firstVisiblePip = (_selectedIndex - visiblePips ~/ 2).clamp(
-      0,
-      math.max(0, widget.numberOfPages - visiblePips),
-    );
-    return firstVisiblePip * _kPipMainExtent;
-  }
+  int _firstPipOf(int visiblePips) => (_selectedIndex - visiblePips ~/ 2).clamp(
+    0,
+    math.max(0, widget.numberOfPages - visiblePips),
+  );
 
   @override
   void initState() {
     super.initState();
     _controller = ScrollController(
-      initialScrollOffset: _offsetFor(_visiblePips),
+      initialScrollOffset: _firstPipOf(_visiblePips) * _kPipMainExtent,
       keepScrollOffset: false,
     );
     _scrollAnimation = AnimationController(vsync: this)
@@ -240,6 +286,10 @@ class _PipsPagerState extends State<PipsPager>
   @override
   void didUpdateWidget(PipsPager oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.focusNode == null && widget.focusNode != null) {
+      _internalFocusNode?.dispose();
+      _internalFocusNode = null;
+    }
     final target = _targetIndex;
     if (target != null) {
       final distance = (widget.selectedIndex - target).abs();
@@ -251,6 +301,7 @@ class _PipsPagerState extends State<PipsPager>
         _targetIndex = null;
       }
     }
+    _releaseHiddenButtons();
     if (oldWidget.selectedIndex != widget.selectedIndex ||
         oldWidget.numberOfPages != widget.numberOfPages ||
         oldWidget.maxVisiblePips != widget.maxVisiblePips) {
@@ -262,6 +313,9 @@ class _PipsPagerState extends State<PipsPager>
   @override
   void dispose() {
     _targetTimer?.cancel();
+    _previousFocusNode.dispose();
+    _nextFocusNode.dispose();
+    _internalFocusNode?.dispose();
     _scrollAnimation.dispose();
     _controller.dispose();
     super.dispose();
@@ -288,12 +342,11 @@ class _PipsPagerState extends State<PipsPager>
     if (!mounted || !_controller.hasClients) return;
     _scrollAnimation.stop();
 
+    _keepFocusedPipVisible();
+
     final position = _controller.position;
-    final visiblePips =
-        (position.viewportDimension + precisionErrorTolerance) ~/
-        _kPipMainExtent;
     final offset = math.min(
-      _offsetFor(math.max(1, visiblePips)),
+      _firstPipOf(_fittingPips) * _kPipMainExtent,
       position.maxScrollExtent,
     );
     if (offset == position.pixels) return;
@@ -334,7 +387,104 @@ class _PipsPagerState extends State<PipsPager>
       FluentTheme.of(context).slowAnimationDuration,
       () => setState(() => _targetIndex = null),
     );
+    _releaseHiddenButtons();
     widget.onChanged?.call(index);
+  }
+
+  void _handlePipPressed(int index) {
+    setState(() => _focusedIndex = index);
+    _select(index);
+  }
+
+  /// Moves the focus to the pips when the focused button is hidden, because
+  /// there is no more page to navigate to.
+  void _releaseHiddenButtons() {
+    if ((_previousFocusNode.hasFocus && _targetOf(isNext: false) == null) ||
+        (_nextFocusNode.hasFocus && _targetOf(isNext: true) == null)) {
+      _pipsFocusNode.requestFocus();
+    }
+  }
+
+  void _keepFocusedPipVisible() {
+    if (_visiblePips == 0) return;
+    final firstPip = _firstPipOf(_fittingPips);
+    final index = _focusedIndex.clamp(firstPip, firstPip + _fittingPips - 1);
+    if (index != _focusedIndex) setState(() => _focusedIndex = index);
+  }
+
+  void _handleFocusChange(bool hasFocus) {
+    final isFocused =
+        hasFocus &&
+        FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
+    if (isFocused != _isFocused) setState(() => _isFocused = isFocused);
+  }
+
+  void _handlePipsFocusChange(bool hasFocus) {
+    if (!hasFocus) return;
+    setState(() => _focusedIndex = _targetIndex ?? _selectedIndex);
+    _keepFocusedPipVisible();
+  }
+
+  /// Returns whether [key] moves the focus to the next pip, or null if it
+  /// doesn't move the focus.
+  bool? _isNextKey(LogicalKeyboardKey key) {
+    final isMirrored =
+        widget.direction == Axis.horizontal &&
+        Directionality.of(context) == TextDirection.rtl;
+    return switch (key) {
+      LogicalKeyboardKey.arrowUp => false,
+      LogicalKeyboardKey.arrowDown => true,
+      LogicalKeyboardKey.arrowLeft => isMirrored,
+      LogicalKeyboardKey.arrowRight => !isMirrored,
+      _ => null,
+    };
+  }
+
+  KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
+    if (event is KeyUpEvent) return KeyEventResult.ignored;
+    final keyboard = HardwareKeyboard.instance;
+    if (keyboard.isAltPressed ||
+        keyboard.isControlPressed ||
+        keyboard.isMetaPressed ||
+        keyboard.isShiftPressed) {
+      return KeyEventResult.ignored;
+    }
+    final isNext = _isNextKey(event.logicalKey);
+    if (isNext == null) return KeyEventResult.ignored;
+
+    _moveFocus(isNext: isNext);
+    return KeyEventResult.handled;
+  }
+
+  /// Moves the focus to the next or to the previous pip.
+  ///
+  /// As in WinUI, the pager doesn't scroll until a pip is selected. The focus
+  /// moves to the button when there is no more visible pip.
+  void _moveFocus({required bool isNext}) {
+    if (!_pipsFocusNode.hasFocus) {
+      final isLeavingButton = isNext
+          ? _previousFocusNode.hasFocus
+          : _nextFocusNode.hasFocus;
+      if (isLeavingButton) _pipsFocusNode.requestFocus();
+      return;
+    }
+
+    final firstPip = _firstPipOf(_fittingPips);
+    final index = _focusedIndex + (isNext ? 1 : -1);
+    if (index >= firstPip && index < firstPip + _fittingPips) {
+      setState(() => _focusedIndex = index);
+      return;
+    }
+
+    final hasButton =
+        _targetOf(isNext: isNext) != null &&
+        (isNext
+                ? widget.nextButtonVisibility
+                : widget.previousButtonVisibility) !=
+            PipsPagerButtonVisibility.collapsed;
+    if (hasButton) {
+      (isNext ? _nextFocusNode : _previousFocusNode).requestFocus();
+    }
   }
 
   bool _isVisible(PipsPagerButtonVisibility visibility, int? page) {
@@ -342,7 +492,7 @@ class _PipsPagerState extends State<PipsPager>
     return switch (visibility) {
       PipsPagerButtonVisibility.visible => true,
       PipsPagerButtonVisibility.visibleOnPointerOver =>
-        _isHovered && widget.onChanged != null,
+        (_isHovered || _isFocused) && widget.onChanged != null,
       PipsPagerButtonVisibility.collapsed => false,
     };
   }
@@ -362,61 +512,87 @@ class _PipsPagerState extends State<PipsPager>
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovered = true),
       onExit: (_) => setState(() => _isHovered = false),
-      child: Flex(
-        direction: widget.direction,
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          if (widget.previousButtonVisibility !=
-              PipsPagerButtonVisibility.collapsed)
-            _NavigationButton(
-              isNext: false,
-              axis: widget.direction,
-              isVisible: _isVisible(
-                widget.previousButtonVisibility,
-                previousPage,
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        includeSemantics: false,
+        onFocusChange: _handleFocusChange,
+        onKeyEvent: _handleKeyEvent,
+        child: Flex(
+          direction: widget.direction,
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (widget.previousButtonVisibility !=
+                PipsPagerButtonVisibility.collapsed)
+              _NavigationButton(
+                isNext: false,
+                focusNode: _previousFocusNode,
+                axis: widget.direction,
+                isVisible: _isVisible(
+                  widget.previousButtonVisibility,
+                  previousPage,
+                ),
+                onPressed: _navigateTo(previousPage),
               ),
-              onPressed: _navigateTo(previousPage),
-            ),
-          // The key keeps the scroll offset when the buttons are added or removed.
-          Flexible(
-            key: const ValueKey('pips'),
-            child: SizedBox(
-              width: isHorizontal ? mainExtent : _kPipCrossExtent,
-              height: isHorizontal ? _kPipCrossExtent : mainExtent,
-              child: ScrollConfiguration(
-                behavior: ScrollConfiguration.of(
-                  context,
-                ).copyWith(scrollbars: false),
-                child: NotificationListener<ScrollMetricsNotification>(
-                  onNotification: _handleMetricsChanged,
-                  child: ListView.builder(
-                    controller: _controller,
-                    scrollDirection: widget.direction,
-                    physics: const NeverScrollableScrollPhysics(),
-                    padding: EdgeInsets.zero,
-                    itemExtent: _kPipMainExtent,
-                    itemCount: widget.numberOfPages,
-                    itemBuilder: (context, index) => _Pip(
-                      isSelected: index == _selectedIndex,
-                      onPressed: widget.onChanged == null
-                          ? null
-                          : () => _select(index),
+            // The key keeps the scroll offset when the buttons are added or removed.
+            Flexible(
+              key: const ValueKey('pips'),
+              child: SizedBox(
+                width: isHorizontal ? mainExtent : _kPipCrossExtent,
+                height: isHorizontal ? _kPipCrossExtent : mainExtent,
+                child: FocusableActionDetector(
+                  focusNode: _pipsFocusNode,
+                  autofocus: widget.autofocus,
+                  enabled: widget.onChanged != null && widget.numberOfPages > 0,
+                  actions: {
+                    ActivateIntent: CallbackAction<ActivateIntent>(
+                      onInvoke: (_) => _select(_focusedIndex),
+                    ),
+                    ButtonActivateIntent: CallbackAction<ButtonActivateIntent>(
+                      onInvoke: (_) => _select(_focusedIndex),
+                    ),
+                  },
+                  onFocusChange: _handlePipsFocusChange,
+                  onShowFocusHighlight: (value) =>
+                      setState(() => _showFocusedPip = value),
+                  child: ScrollConfiguration(
+                    behavior: ScrollConfiguration.of(
+                      context,
+                    ).copyWith(scrollbars: false),
+                    child: NotificationListener<ScrollMetricsNotification>(
+                      onNotification: _handleMetricsChanged,
+                      child: ListView.builder(
+                        controller: _controller,
+                        scrollDirection: widget.direction,
+                        physics: const NeverScrollableScrollPhysics(),
+                        padding: EdgeInsets.zero,
+                        itemExtent: _kPipMainExtent,
+                        itemCount: widget.numberOfPages,
+                        itemBuilder: (context, index) => _Pip(
+                          isSelected: index == _selectedIndex,
+                          isFocused: _showFocusedPip && index == _focusedIndex,
+                          onPressed: widget.onChanged == null
+                              ? null
+                              : () => _handlePipPressed(index),
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-          if (widget.nextButtonVisibility !=
-              PipsPagerButtonVisibility.collapsed)
-            _NavigationButton(
-              isNext: true,
-              axis: widget.direction,
-              isVisible: _isVisible(widget.nextButtonVisibility, nextPage),
-              onPressed: _navigateTo(nextPage),
-            ),
-        ],
+            if (widget.nextButtonVisibility !=
+                PipsPagerButtonVisibility.collapsed)
+              _NavigationButton(
+                isNext: true,
+                focusNode: _nextFocusNode,
+                axis: widget.direction,
+                isVisible: _isVisible(widget.nextButtonVisibility, nextPage),
+                onPressed: _navigateTo(nextPage),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -426,12 +602,14 @@ class _PipsPagerState extends State<PipsPager>
 class _NavigationButton extends StatelessWidget {
   const _NavigationButton({
     required this.isNext,
+    required this.focusNode,
     required this.axis,
     required this.isVisible,
     required this.onPressed,
   });
 
   final bool isNext;
+  final FocusNode focusNode;
   final Axis axis;
   final bool isVisible;
   final VoidCallback? onPressed;
@@ -443,10 +621,14 @@ class _NavigationButton extends StatelessWidget {
       child: SizedBox.square(
         dimension: _kButtonExtent,
         child: HoverButton(
-          focusEnabled: false,
+          focusNode: focusNode,
           onPressed: onPressed,
-          builder: (context, states) => Center(
-            child: PageArrow(isNext: isNext, axis: axis, states: states),
+          builder: (context, states) => FocusBorder(
+            focused: states.isFocused,
+            renderOutside: false,
+            child: Center(
+              child: PageArrow(isNext: isNext, axis: axis, states: states),
+            ),
           ),
         ),
       ),
@@ -456,9 +638,14 @@ class _NavigationButton extends StatelessWidget {
 
 /// The dot that represents a page.
 class _Pip extends StatelessWidget {
-  const _Pip({required this.isSelected, required this.onPressed});
+  const _Pip({
+    required this.isSelected,
+    required this.isFocused,
+    required this.onPressed,
+  });
 
   final bool isSelected;
+  final bool isFocused;
   final VoidCallback? onPressed;
 
   @override
@@ -471,17 +658,21 @@ class _Pip extends StatelessWidget {
       builder: (context, states) {
         final isLarge = !states.isPressed && (isSelected || states.isHovered);
 
-        return Center(
-          child: SizedBox.square(
-            dimension: isLarge ? 6 : 4,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: states.isDisabled
-                    ? resources.controlStrongFillColorDisabled
-                    : states.isPressed || states.isHovered
-                    ? resources.textFillColorSecondary
-                    : resources.controlStrongFillColorDefault,
+        return FocusBorder(
+          focused: isFocused,
+          renderOutside: false,
+          child: Center(
+            child: SizedBox.square(
+              dimension: isLarge ? 6 : 4,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: states.isDisabled
+                      ? resources.controlStrongFillColorDisabled
+                      : states.isPressed || states.isHovered
+                      ? resources.textFillColorSecondary
+                      : resources.controlStrongFillColorDefault,
+                ),
               ),
             ),
           ),
