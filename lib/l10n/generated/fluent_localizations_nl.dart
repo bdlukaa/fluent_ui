@@ -51,6 +51,9 @@ class FluentLocalizationsNl extends FluentLocalizations {
   String get pasteActionLabel => 'Plak';
 
   @override
+  String get moveActionLabel => 'Verplaatsen';
+
+  @override
   String get selectAllActionLabel => 'Selecteer alles';
 
   @override

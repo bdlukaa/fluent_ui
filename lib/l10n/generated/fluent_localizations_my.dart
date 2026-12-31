@@ -51,6 +51,9 @@ class FluentLocalizationsMy extends FluentLocalizations {
   String get pasteActionLabel => 'ထည့်မည်';
 
   @override
+  String get moveActionLabel => 'ရွှေ့မည်';
+
+  @override
   String get selectAllActionLabel => 'အားလုံးကိုရွေးမည်';
 
   @override

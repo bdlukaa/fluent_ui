@@ -1,8 +1,17 @@
 ## [next]
 
 * fix: `NumberBox` calls `onChanged` when the user re-enters a value after `NumberBox.value` was changed ([#1401](https://github.com/bdlukaa/fluent_ui/pull/1401))
+* feat: Add `ReorderableListView`, a Windows-styled list whose items can be reordered with mouse, touch and keyboard (`Alt + Shift + Arrow`) ([#845](https://github.com/bdlukaa/fluent_ui/issues/845))
+  - Items can be dragged between the lists with the same `ReorderableListView.group`. The list that receives the item calls `onItemReceived`.
+  - A label is displayed next to the pointer when an item is dragged over another list. Use `showMoveLabel` and `moveLabel` to customize it.
+  - The dragged item keeps the background of a hovered `ListTile`. Use `draggedItemColor` to customize it.
+  - Press `Escape` or the right mouse button to cancel a drag, which calls `onReorderCancel`.
+  - If you also import `ReorderableListView` from `package:material_ui/material_ui.dart`, use an import prefix or `hide` one of them to avoid a name conflict.
 * fix: Correctly display the new suggestions when `AutoSuggestBox.items` changes. ([#1397](https://github.com/bdlukaa/fluent_ui/pull/1397))
 * fix: `DatePicker` keeps a valid date when the year changes and stays within the months allowed by `startDate` and `endDate` ([#1396](https://github.com/bdlukaa/fluent_ui/pull/1396))
+* fix: Complete the Arabic translation and correct the word order of the color picker value tooltip ([#1400](https://github.com/bdlukaa/fluent_ui/pull/1400))
+* fix: `CalendarView` shows every day of its display range ([#1398](https://github.com/bdlukaa/fluent_ui/pull/1398))
+* fix: `ComboBox` popup shadow is no longer clipped ([#1402](https://github.com/bdlukaa/fluent_ui/issues/1402))
 
 ## 4.18.2+1
 

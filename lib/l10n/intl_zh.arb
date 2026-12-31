@@ -53,6 +53,7 @@
     "description": "文本选择控件上复制操作的标签。"
   },
   "pasteActionLabel": "粘贴",
+  "moveActionLabel": "移动",
   "@pasteActionLabel": {
     "description": "文本选择控件上粘贴按钮的标签。"
   },

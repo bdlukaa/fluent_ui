@@ -14,6 +14,7 @@
   "cutActionLabel": "Cắt",
   "copyActionLabel": "Sao chép",
   "pasteActionLabel": "Dán",
+  "moveActionLabel": "Di chuyển",
   "selectAllActionLabel": "Chọn tất cả",
   "newTabLabel": "Thêm tab mới",
   "closeTabLabelSuffix": "Đóng",

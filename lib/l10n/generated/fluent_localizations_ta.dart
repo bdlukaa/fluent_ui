@@ -51,6 +51,9 @@ class FluentLocalizationsTa extends FluentLocalizations {
   String get pasteActionLabel => 'ஒட்டு';
 
   @override
+  String get moveActionLabel => 'நகர்த்து';
+
+  @override
   String get selectAllActionLabel => 'அனைத்தையும் தெரிவுசெய்';
 
   @override

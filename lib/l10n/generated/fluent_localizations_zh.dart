@@ -51,6 +51,9 @@ class FluentLocalizationsZh extends FluentLocalizations {
   String get pasteActionLabel => '粘贴';
 
   @override
+  String get moveActionLabel => '移动';
+
+  @override
   String get selectAllActionLabel => '全选';
 
   @override
@@ -613,6 +616,9 @@ class FluentLocalizationsZhHant extends FluentLocalizationsZh {
 
   @override
   String get pasteActionLabel => '貼上';
+
+  @override
+  String get moveActionLabel => '移動';
 
   @override
   String get selectAllActionLabel => '全選';
