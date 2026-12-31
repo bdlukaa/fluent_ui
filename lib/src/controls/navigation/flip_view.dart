@@ -51,14 +51,15 @@ const _kWheelPauseDuration = Duration(milliseconds: 200);
 /// They are not displayed when the user interacts by touch, nor when there is
 /// no item to flip to.
 ///
-/// ## Keyboard and mouse wheel
+/// ## Keyboard, mouse wheel and trackpad
 ///
 /// When the flip view is focused, the arrow keys, `Page Up` and `Page Down` flip
 /// to the previous or to the next item, and `Home` and `End` display the first
 /// or the last item.
 ///
-/// The mouse wheel flips one item at a time. When there is no item left to flip
-/// to, the wheel scrolls the page that contains the flip view.
+/// The mouse wheel flips one item at a time, and so does scrolling up or down
+/// with a trackpad. When there is no item left to flip to, they scroll the page
+/// that contains the flip view.
 ///
 /// ## Controlling the displayed item
 ///
@@ -420,11 +421,15 @@ class _FlipViewState extends State<FlipView> {
     if (!_isWheelTurning(direction)) {
       if (!_canFlip(direction)) return;
       _lastWheelDirection = direction;
-      if (_focusNode.hasFocus) _requestPointerFocus();
-      _flip(direction);
+      _flipFromScroll(direction);
     }
     _wheelTimer?.cancel();
     _wheelTimer = Timer(_kWheelPauseDuration, () {});
+  }
+
+  void _flipFromScroll(_FlipDirection direction) {
+    if (_focusNode.hasFocus) _requestPointerFocus();
+    _flip(direction);
   }
 
   /// Shows the navigation buttons, and hides them after a while.
@@ -546,37 +551,52 @@ class _FlipViewState extends State<FlipView> {
                 color:
                     widget.backgroundColor ??
                     theme.resources.solidBackgroundFillColorBase,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    NotificationListener<ScrollMetricsNotification>(
-                      onNotification: _handleMetricsChanged,
-                      child: NotificationListener<ScrollNotification>(
-                        onNotification: _handleScroll,
-                        child: PageView.custom(
-                          controller: _controller,
-                          scrollDirection: widget.scrollDirection,
-                          childrenDelegate: widget.childrenDelegate,
+                child: RawGestureDetector(
+                  excludeFromSemantics: true,
+                  gestures: {
+                    if (widget.scrollDirection == Axis.horizontal)
+                      _TrackpadFlipRecognizer:
+                          GestureRecognizerFactoryWithHandlers<
+                            _TrackpadFlipRecognizer
+                          >(
+                            _TrackpadFlipRecognizer.new,
+                            (recognizer) => recognizer
+                              ..canFlip = _canFlip
+                              ..onFlip = _flipFromScroll,
+                          ),
+                  },
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      NotificationListener<ScrollMetricsNotification>(
+                        onNotification: _handleMetricsChanged,
+                        child: NotificationListener<ScrollNotification>(
+                          onNotification: _handleScroll,
+                          child: PageView.custom(
+                            controller: _controller,
+                            scrollDirection: widget.scrollDirection,
+                            childrenDelegate: widget.childrenDelegate,
+                          ),
                         ),
                       ),
-                    ),
-                    // The items don't receive the pointer while they move.
-                    Listener(
-                      behavior: HitTestBehavior.translucent,
-                      onPointerSignal: (event) {
-                        if (_isScrolling) _handlePointerSignal(event);
-                      },
-                      child: const SizedBox.expand(),
-                    ),
-                    for (final direction in _FlipDirection.values)
-                      _FlipButton(
-                        direction: direction,
-                        axis: widget.scrollDirection,
-                        isVisible: _showButtons && _canFlip(direction),
-                        onPressed: () => _handleButtonPressed(direction),
-                        onHoverChanged: _handleButtonHover,
+                      // The items don't receive the pointer while they move.
+                      Listener(
+                        behavior: HitTestBehavior.translucent,
+                        onPointerSignal: (event) {
+                          if (_isScrolling) _handlePointerSignal(event);
+                        },
+                        child: const SizedBox.expand(),
                       ),
-                  ],
+                      for (final direction in _FlipDirection.values)
+                        _FlipButton(
+                          direction: direction,
+                          axis: widget.scrollDirection,
+                          isVisible: _showButtons && _canFlip(direction),
+                          onPressed: () => _handleButtonPressed(direction),
+                          onHoverChanged: _handleButtonHover,
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -584,6 +604,36 @@ class _FlipViewState extends State<FlipView> {
         ),
       ),
     );
+  }
+}
+
+/// Flips a horizontal [FlipView] when the user scrolls vertically on a trackpad.
+///
+/// Flutter reports the scrolls of a trackpad as drags, and not as wheel events.
+/// The [PageView] only recognizes the ones along its own axis.
+class _TrackpadFlipRecognizer extends VerticalDragGestureRecognizer {
+  _TrackpadFlipRecognizer()
+    : super(supportedDevices: const {PointerDeviceKind.trackpad}) {
+    onStart = (_) => onFlip?.call(_direction);
+  }
+
+  bool Function(_FlipDirection direction)? canFlip;
+  ValueChanged<_FlipDirection>? onFlip;
+
+  _FlipDirection get _direction =>
+      globalDistanceMoved < 0 ? _FlipDirection.next : _FlipDirection.previous;
+
+  /// Leaves the gesture to the ancestors if there is no item to flip to.
+  @override
+  bool hasSufficientGlobalDistanceToAccept(
+    PointerDeviceKind pointerDeviceKind,
+    double? deviceTouchSlop,
+  ) {
+    return super.hasSufficientGlobalDistanceToAccept(
+          pointerDeviceKind,
+          deviceTouchSlop,
+        ) &&
+        (canFlip?.call(_direction) ?? false);
   }
 }
 
@@ -679,6 +729,9 @@ class _FlipButton extends StatelessWidget {
                 onPointerEnter: (_) => onHoverChanged(true),
                 onPointerExit: (_) => onHoverChanged(false),
                 builder: (context, states) => Acrylic(
+                  luminosityAlpha: FluentTheme.of(
+                    context,
+                  ).acrylicLuminosityOpacity,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(4),
                   ),

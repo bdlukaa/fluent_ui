@@ -7,7 +7,7 @@
   - Press `Escape` or the right mouse button to cancel a drag, which calls `onReorderCancel`.
   - If you also import `ReorderableListView` from `package:material_ui/material_ui.dart`, use an import prefix or `hide` one of them to avoid a name conflict.
 * feat: Add `FlipView`, which displays a collection one item at a time ([#979](https://github.com/bdlukaa/fluent_ui/issues/979))
-  - Flip through the items with the buttons displayed on hover, the mouse wheel, the keyboard or a swipe.
+  - Flip through the items with the buttons displayed on hover, the mouse wheel, a trackpad, the keyboard or a swipe.
   - Use `FlipView.builder` to build the items on demand, `scrollDirection` to flip vertically and `controller` to choose the displayed item.
   - Use `backgroundColor` to customize the background, and `animate` to disable the animation.
 * fix: Correctly display the new suggestions when `AutoSuggestBox.items` changes. ([#1397](https://github.com/bdlukaa/fluent_ui/pull/1397))

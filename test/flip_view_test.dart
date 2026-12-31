@@ -72,6 +72,19 @@ Future<void> _wheel(WidgetTester tester, Offset delta, {Finder? finder}) async {
   await tester.pump();
 }
 
+/// Scrolls by [delta] with two fingers on a trackpad, over the flip view.
+Future<void> _scrollTrackpad(WidgetTester tester, Offset delta) async {
+  final position = tester.getCenter(find.byType(FlipView));
+  final gesture = await tester.createGesture(kind: PointerDeviceKind.trackpad);
+  await gesture.panZoomStart(position);
+  for (var i = 1; i <= 10; i++) {
+    await gesture.panZoomUpdate(position, pan: delta * (i / 10));
+    await tester.pump(const Duration(milliseconds: 16));
+  }
+  await gesture.panZoomEnd();
+  await tester.pumpAndSettle();
+}
+
 /// Waits for the end of the animations and until the wheel can flip again.
 Future<void> _settleWheel(WidgetTester tester) async {
   await tester.pumpAndSettle();
@@ -542,6 +555,27 @@ void main() {
 
       await mouse.up();
       await tester.pumpAndSettle();
+    });
+
+    testWidgets('use the acrylic of the theme', (tester) async {
+      for (final theme in [FluentThemeData.light(), FluentThemeData.dark()]) {
+        await tester.pumpWidget(
+          _wrap(
+            FluentTheme(
+              data: theme,
+              child: FlipView(children: _items(3)),
+            ),
+          ),
+        );
+
+        final acrylics = tester.widgetList<Acrylic>(
+          find.byType(Acrylic, skipOffstage: false),
+        );
+        expect(acrylics, hasLength(2));
+        for (final acrylic in acrylics) {
+          expect(acrylic.luminosityAlpha, theme.acrylicLuminosityOpacity);
+        }
+      }
     });
 
     testWidgets('are not displayed when there is no item to flip to', (
@@ -1111,6 +1145,114 @@ void main() {
       await _settleWheel(tester);
 
       expect(controller.page, controller.page!.roundToDouble());
+    });
+  });
+
+  group('trackpad', () {
+    const forward = Offset(0, -200);
+    const backward = Offset(0, 200);
+
+    for (final textDirection in TextDirection.values) {
+      testWidgets('scrolling vertically flips a horizontal view, one item at a '
+          'time (${textDirection.name})', (tester) async {
+        final changes = <int>[];
+        await tester.pumpWidget(
+          _wrap(
+            FlipView(onPageChanged: changes.add, children: _items(4)),
+            textDirection: textDirection,
+          ),
+        );
+
+        await _scrollTrackpad(tester, forward);
+        await _scrollTrackpad(tester, forward);
+        expect(changes, [1, 2]);
+
+        await _scrollTrackpad(tester, backward);
+        expect(changes, [1, 2, 1]);
+      });
+    }
+
+    testWidgets('scrolling along the axis of the view flips it', (
+      tester,
+    ) async {
+      for (final (axis, offset) in [
+        (Axis.horizontal, const Offset(-250, 0)),
+        (Axis.vertical, forward),
+      ]) {
+        final changes = <int>[];
+        await tester.pumpWidget(
+          _wrap(
+            FlipView(
+              key: ValueKey(axis),
+              scrollDirection: axis,
+              onPageChanged: changes.add,
+              children: _items(3),
+            ),
+          ),
+        );
+
+        await _scrollTrackpad(tester, offset);
+
+        expect(changes, [1], reason: axis.name);
+      }
+    });
+
+    testWidgets('scrolls the page when there is no item to flip to', (
+      tester,
+    ) async {
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        wrapApp(
+          child: ListView(
+            controller: controller,
+            children: [
+              SizedBox(height: 270, child: FlipView(children: _items(2))),
+              const SizedBox(height: 3000),
+            ],
+          ),
+        ),
+      );
+
+      await _scrollTrackpad(tester, forward);
+      expect(find.text('Item 1'), findsOneWidget);
+      expect(controller.offset, 0);
+
+      await _scrollTrackpad(tester, const Offset(0, -100));
+      expect(find.text('Item 1'), findsOneWidget);
+      expect(controller.offset, greaterThan(0));
+    });
+
+    testWidgets('scrolls the list of an item', (tester) async {
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _wrap(
+          FlipView(
+            children: [
+              ListView(
+                controller: controller,
+                children: const [SizedBox(height: 3000)],
+              ),
+              const Text('Last'),
+            ],
+          ),
+        ),
+      );
+
+      await _scrollTrackpad(tester, forward);
+
+      expect(controller.offset, greaterThan(0));
+      expect(find.text('Last'), findsNothing);
+    });
+
+    testWidgets('does not flip vertically with a touch', (tester) async {
+      await tester.pumpWidget(_wrap(FlipView(children: _items(3))));
+
+      await tester.drag(find.byType(FlipView), forward);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Item 0'), findsOneWidget);
     });
   });
 
