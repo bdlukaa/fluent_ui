@@ -35,7 +35,7 @@ double _comboBoxEstimatedItemHeight(BuildContext context, TextStyle style) {
 const double kComboBoxItemHeight = kPickerHeight + _kMenuItemBottomPadding;
 
 /// The default corner radius for combo box elements.
-const kComboBoxRadius = Radius.circular(4);
+const kComboBoxRadius = Radius.circular(8);
 
 /// A builder to customize combo box buttons.
 ///
@@ -490,33 +490,33 @@ class _ComboBoxPopupState<T> extends State<_ComboBoxPopup<T>> {
         painter: _ComboBoxRevealPainter(
           clipper: clipper,
           decoration: BoxDecoration(
+            border: Border.all(
+              color: theme.resources.surfaceStrokeColorFlyout,
+              strokeAlign: BorderSide.strokeAlignOutside,
+            ),
             borderRadius: const BorderRadius.all(kComboBoxRadius),
-            boxShadow: kElevationToShadow[widget.elevation],
+            boxShadow: [
+              if (widget.elevation > 0)
+                BoxShadow(
+                  color: Colors.black.withValues(
+                    alpha: theme.brightness == Brightness.dark ? 0.26 : 0.14,
+                  ),
+                  offset: Offset(0, widget.elevation.toDouble()),
+                  blurRadius: widget.elevation.toDouble(),
+                ),
+            ],
             color: widget.popupColor ?? theme.menuColor.withValues(alpha: 1),
           ),
         ),
-        foregroundPainter: _ComboBoxRevealPainter(
-          clipper: clipper,
-          decoration: BoxDecoration(
-            border: Border.all(color: theme.resources.surfaceStrokeColorFlyout),
-            borderRadius: const BorderRadius.all(kComboBoxRadius),
-          ),
-        ),
-        child: ClipRect(
+        child: ClipRRect(
           key: const Key('combo-box-popup-reveal'),
           clipper: clipper,
-          child: ClipRRect(
-            borderRadius: const BorderRadius.all(kComboBoxRadius),
-            child: Acrylic(
-              tintAlpha: widget.popupColor == null ? 1 : 0,
-              shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.all(kComboBoxRadius),
-              ),
-              child: DefaultTextStyle.merge(
-                style: widget.style,
-                child: content,
-              ),
+          child: Acrylic(
+            tintAlpha: widget.popupColor == null ? 1 : 0,
+            shape: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(kComboBoxRadius),
             ),
+            child: DefaultTextStyle.merge(style: widget.style, child: content),
           ),
         ),
       ),
@@ -534,7 +534,7 @@ class _ComboBoxRevealPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final rect = clipper.getClip(size);
+    final rect = clipper.getClip(size).outerRect;
     final painter = decoration.createBoxPainter();
     painter.paint(canvas, rect.topLeft, ImageConfiguration(size: rect.size));
     painter.dispose();
@@ -550,7 +550,7 @@ class _ComboBoxRevealPainter extends CustomPainter {
       clipper.shouldReclip(oldDelegate.clipper);
 }
 
-class _ComboBoxRevealClipper extends CustomClipper<Rect> {
+class _ComboBoxRevealClipper extends CustomClipper<RRect> {
   const _ComboBoxRevealClipper({
     required this.animation,
     required this.selectedIndex,
@@ -564,7 +564,10 @@ class _ComboBoxRevealClipper extends CustomClipper<Rect> {
   final double estimatedItemHeight;
 
   @override
-  Rect getClip(Size size) {
+  RRect getClip(Size size) =>
+      RRect.fromRectAndRadius(_revealedRect(size), kComboBoxRadius);
+
+  Rect _revealedRect(Size size) {
     if (selectedIndex == null) return Offset.zero & size;
     final selectedTop = clampDouble(
       _kListPadding.top +
@@ -872,7 +875,7 @@ class ComboBoxState<T> extends State<ComboBox<T>>
       media.padding.top,
       overlaySize.width - media.padding.right,
       overlaySize.height - media.padding.bottom,
-    );
+    ).deflate(1);
     final estimate = _estimatedItemHeight(context);
     final preferredHeight =
         _kListPadding.vertical + widget.items!.length * estimate;
@@ -1207,7 +1210,7 @@ class ComboBoxState<T> extends State<ComboBox<T>>
       media.padding.top,
       info.overlaySize.width - media.padding.right,
       info.overlaySize.height - media.padding.bottom,
-    );
+    ).deflate(1);
     final overlay = Overlay.maybeOf(context);
     final overlayBox = overlay?.context.findRenderObject() as RenderBox?;
     final anchorCenterGlobalY = overlayBox == null

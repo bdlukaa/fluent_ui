@@ -36,6 +36,28 @@ Future<Color> _pixelAt(WidgetTester tester, Offset position) async {
   return color!;
 }
 
+Rect _revealedRect(WidgetTester tester) {
+  final finder = find.byKey(const Key('combo-box-popup-reveal'));
+  final clipper = tester.widget<ClipRRect>(finder).clipper!;
+  return clipper
+      .getClip(tester.getSize(finder))
+      .outerRect
+      .shift(tester.getTopLeft(finder));
+}
+
+Widget _wrapWhitePage({required Widget child, FluentThemeData? theme}) {
+  return RepaintBoundary(
+    key: _boundaryKey,
+    child: FluentApp(
+      theme: theme,
+      home: ColoredBox(
+        color: Colors.white,
+        child: Center(child: SizedBox(height: 32, child: child)),
+      ),
+    ),
+  );
+}
+
 void main() {
   testWidgets('renders a placeholder and controlled selected value', (
     tester,
@@ -139,13 +161,13 @@ void main() {
     await tester.pump();
     final revealFinder = find.byKey(const Key('combo-box-popup-reveal'));
     expect(revealFinder, findsOneWidget);
-    final initialClipper = tester.widget<ClipRect>(revealFinder).clipper!;
+    final initialClipper = tester.widget<ClipRRect>(revealFinder).clipper!;
     final listSize = tester.getSize(find.byType(ListView));
     final initialClip = initialClipper.getClip(listSize);
 
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    final midClipper = tester.widget<ClipRect>(revealFinder).clipper!;
+    final midClipper = tester.widget<ClipRRect>(revealFinder).clipper!;
     final midClip = midClipper.getClip(listSize);
     expect(midClip.height, greaterThan(initialClip.height));
 
@@ -178,20 +200,11 @@ void main() {
       ),
     );
 
-    // Returns the visible area of the popup, in global coordinates.
-    Rect revealedRect() {
-      final finder = find.byKey(const Key('combo-box-popup-reveal'));
-      final clipper = tester.widget<ClipRect>(finder).clipper!;
-      return clipper
-          .getClip(tester.getSize(finder))
-          .shift(tester.getTopLeft(finder));
-    }
-
     await tester.tap(find.byType(ComboBox<String>));
     await tester.pump();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    final revealing = revealedRect();
+    final revealing = _revealedRect(tester);
     final background = await _pixelAt(tester, const Offset(1, 1));
     expect(
       await _pixelAt(tester, revealing.bottomCenter + const Offset(0, 4)),
@@ -199,7 +212,7 @@ void main() {
     );
 
     await tester.pumpAndSettle();
-    final revealed = revealedRect();
+    final revealed = _revealedRect(tester);
     expect(revealed.height, greaterThan(revealing.height));
     expect(
       await _pixelAt(tester, revealed.bottomCenter + const Offset(0, 4)),
@@ -207,36 +220,92 @@ void main() {
     );
   });
 
-  testWidgets('popup border is painted in front of the content', (
-    tester,
-  ) async {
-    const borderColor = Color(0xFFFF0000);
-    await tester.pumpWidget(
-      RepaintBoundary(
-        key: _boundaryKey,
-        child: FluentApp(
+  for (final count in [4, 40]) {
+    testWidgets('popup border is visible on every side ($count items)', (
+      tester,
+    ) async {
+      const borderColor = Color(0xFFFF0000);
+      await tester.pumpWidget(
+        _wrapWhitePage(
           theme: FluentThemeData(
             resources: const ResourceDictionary.light(
               surfaceStrokeColorFlyout: borderColor,
             ),
           ),
-          home: Center(
-            child: ComboBox<String>(items: _items(), onChanged: (_) {}),
+          child: ComboBox<String>(
+            items: _items(count: count),
+            onChanged: (_) {},
           ),
+        ),
+      );
+
+      await tester.tap(find.byType(ComboBox<String>));
+      await tester.pumpAndSettle();
+      final popup = _revealedRect(tester);
+      for (final position in [
+        popup.centerLeft - const Offset(1, 0),
+        popup.topCenter - const Offset(0, 1),
+        popup.centerRight,
+        popup.bottomCenter,
+      ]) {
+        expect(await _pixelAt(tester, position), borderColor);
+      }
+      expect(await _pixelAt(tester, popup.centerLeft), isNot(borderColor));
+    });
+  }
+
+  for (final (brightness, elevation, opacity) in [
+    (Brightness.light, 8, 0.14),
+    (Brightness.dark, 16, 0.26),
+  ]) {
+    testWidgets('popup shadow is soft (${brightness.name}, $elevation)', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrapWhitePage(
+          theme: FluentThemeData(brightness: brightness),
+          child: ComboBox<String>(
+            elevation: elevation,
+            items: _items(),
+            onChanged: (_) {},
+          ),
+        ),
+      );
+
+      debugDisableShadows = false;
+      await tester.tap(find.byType(ComboBox<String>));
+      await tester.pumpAndSettle();
+      final shadowEdge =
+          _revealedRect(tester).bottomCenter + Offset(0, elevation - 1);
+      final color = await _pixelAt(tester, shadowEdge);
+      debugDisableShadows = true;
+      expect(color.r, moreOrLessEquals(1 - opacity / 2, epsilon: 0.02));
+    });
+  }
+
+  testWidgets('popup corners are rounded while it opens', (tester) async {
+    await tester.pumpWidget(
+      _wrapWhitePage(
+        child: ComboBox<String>(
+          value: '1',
+          elevation: 0,
+          items: _items(),
+          onChanged: (_) {},
         ),
       ),
     );
 
     await tester.tap(find.byType(ComboBox<String>));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final revealing = _revealedRect(tester).topLeft + const Offset(1, 0);
+    expect(await _pixelAt(tester, revealing), Colors.white);
+
     await tester.pumpAndSettle();
-    final popup = tester.getRect(
-      find.byKey(const Key('combo-box-popup-reveal')),
-    );
-    expect(await _pixelAt(tester, popup.centerLeft), borderColor);
-    expect(
-      await _pixelAt(tester, popup.centerLeft + const Offset(2, 0)),
-      isNot(borderColor),
-    );
+    final revealed = _revealedRect(tester).topLeft + const Offset(1, 0);
+    expect(revealed.dy, lessThan(revealing.dy));
+    expect(await _pixelAt(tester, revealed), Colors.white);
   });
 
   testWidgets('hovering an item does not reposition the popup', (tester) async {
